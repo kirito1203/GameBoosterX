@@ -43,6 +43,7 @@ import com.umbral.codex.data.ImportPayload
 import com.umbral.codex.data.RestoreMode
 import com.umbral.codex.model.AccentTheme
 import com.umbral.codex.model.Catalog
+import com.umbral.codex.model.PanelStyle
 import com.umbral.codex.model.TextScale
 import com.umbral.codex.ui.AppViewModel
 import com.umbral.codex.ui.LocalAppState
@@ -215,7 +216,11 @@ fun SettingsScreen() {
                 Text("Toque no círculo colorido com + para escolher qualquer cor.", style = MaterialTheme.typography.bodySmall, color = c.faint)
                 Spacer(Modifier.height(8.dp))
                 SwitchRow("Brilhos mágicos", settings.glowEffects, { v -> repo.updateSettings { it.copy(glowEffects = v) } }, description = "Halo luminoso suave em painéis e botões e selos animados.")
-                SwitchRow("Ornamentos dourados", settings.ornaments, { v -> repo.updateSettings { it.copy(ornaments = v) } }, description = "Cantoneiras decorativas nos painéis.")
+                SwitchRow("Ornamentos", settings.ornaments, { v -> repo.updateSettings { it.copy(ornaments = v) } }, description = "Decoração nas bordas dos painéis.")
+                Text("Estilo dos painéis", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                Spacer(Modifier.height(4.dp))
+                ChoiceChips(PanelStyle.entries, settings.panelStyle, { it.label }, { s -> repo.updateSettings { it.copy(panelStyle = s) } })
+                Spacer(Modifier.height(8.dp))
                 Text("Tamanho do texto", style = MaterialTheme.typography.bodySmall, color = c.muted)
                 Spacer(Modifier.height(4.dp))
                 ChoiceChips(TextScale.entries, settings.textScale, { it.label }, { s -> repo.updateSettings { it.copy(textScale = s) } })
@@ -272,7 +277,7 @@ fun SettingsScreen() {
 
             OrnatePanel(Modifier.fillMaxWidth()) {
                 SectionTitle("Geral")
-                Text("Códice Umbral 1.2.0", style = MaterialTheme.typography.titleMedium, color = c.text)
+                Text("Códice Umbral 1.3.0", style = MaterialTheme.typography.titleMedium, color = c.text)
                 Text(
                     "Grimório digital de fichas de RPG para fantasia, dark fantasy, sobrenatural, paranormal, horror e ocultismo. " +
                         "Funciona sem internet e sem conta: os dados ficam no armazenamento privado deste aparelho, com salvamento automático.",

@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Favorite
+import com.umbral.codex.ui.components.SealHeader
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Edit
@@ -93,112 +95,15 @@ fun SheetTab(c: Character, ctl: SheetController) {
     val repo = LocalRepository.current
     val catalogs by repo.catalogs.collectAsStateWithLifecycle()
     val catalog = catalogs.firstOrNull { it.id == c.catalogId }
-    TabColumn {
-        IdentityPanel(c, ctl, catalog, catalogs)
-        ProgressionPanel(c, ctl)
-        ResourcesPanel(c, ctl)
-        AttributeSummary(c, ctl)
-    }
-}
-
-@Composable
-private fun IdentityPanel(c: Character, ctl: SheetController, catalog: Catalog?, catalogs: List<Catalog>) {
-    val col = Codex.colors
-    val pick = rememberImagePicker { id -> if (id != null) ctl.update { it.copy(portraitId = id) } else ctl.vm.toast("Não foi possível carregar a imagem") }
-    OrnatePanel(Modifier.fillMaxWidth(), accent = catalog?.let { Color(it.accent) } ?: col.accent, glow = true) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box {
-                Portrait(c.portraitId, c.name, Modifier.size(104.dp).clickable(onClick = pick), RoundedCornerShape(18.dp))
-                RoundIconButton(Icons.Filled.AddPhotoAlternate, "Trocar retrato", pick, Modifier.align(Alignment.BottomEnd), tint = col.gold, size = 36.dp, filled = true)
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                CodexTextField(c.name, { v -> ctl.update { it.copy(name = v) } }, "Nome do personagem", capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words)
-                Spacer(Modifier.height(6.dp))
-                CodexTextField(c.title, { v -> ctl.update { it.copy(title = v) } }, c.label("title", "Título"))
-            }
-        }
-        if (c.portraitId != null) {
-            Text("Remover retrato", Modifier.clip(RoundedCornerShape(6.dp)).clickable { ctl.update { it.copy(portraitId = null) } }.padding(6.dp), color = col.faint, style = MaterialTheme.typography.labelMedium)
-        }
-        Spacer(Modifier.height(10.dp))
-        SectionTitle("Informações básicas")
-        Spacer(Modifier.height(6.dp))
-        DropdownField(
-            "Universo de RPG", listOf<Catalog?>(null) + catalogs.sortedBy { it.order }, catalog, { it?.name ?: "Nenhum" },
-            { cat -> ctl.update { it.copy(catalogId = cat?.id) } },
-        )
-        Spacer(Modifier.height(10.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            FieldRow {
-                CodexTextField(c.age, { v -> ctl.update { it.copy(age = v) } }, c.label("age", "Idade"), Modifier.weight(1f))
-                CodexTextField(c.gender, { v -> ctl.update { it.copy(gender = v) } }, c.label("gender", "Gênero"), Modifier.weight(1f))
-            }
-            SuggestField(c.race, { v -> ctl.update { it.copy(race = v) } }, c.label("race", "Raça"), catalog?.races?.map { it.name }.orEmpty())
-            SuggestField(c.charClass, { v -> ctl.update { it.copy(charClass = v) } }, c.label("charClass", "Classe"), catalog?.classes?.map { it.name }.orEmpty())
-            FieldRow {
-                CodexTextField(c.subclass, { v -> ctl.update { it.copy(subclass = v) } }, c.label("subclass", "Subclasse"), Modifier.weight(1f))
-                CodexTextField(c.background, { v -> ctl.update { it.copy(background = v) } }, c.label("background", "Antecedente"), Modifier.weight(1f))
-            }
-            SuggestField(c.alignment, { v -> ctl.update { it.copy(alignment = v) } }, c.label("alignment", "Alinhamento"), Alignments)
-            CodexTextField(c.faction, { v -> ctl.update { it.copy(faction = v) } }, c.label("faction", "Organização / facção"))
-        }
-    }
-}
-
-@Composable
-private fun ProgressionPanel(c: Character, ctl: SheetController) {
-    val col = Codex.colors
+    var editDossier by remember { mutableStateOf(false) }
     var addXp by remember { mutableStateOf(false) }
-    val canLevel = SheetMath.canLevelUp(c)
-    OrnatePanel(Modifier.fillMaxWidth()) {
-        SectionTitle("Progressão")
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("NÍVEL", style = MaterialTheme.typography.labelSmall, color = col.gold)
-                Text("${c.level}", style = MaterialTheme.typography.displaySmall, color = col.text, fontFamily = TitleFont)
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Row {
-                    Text(c.label("xp", "Experiência"), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = col.muted)
-                    Text("${c.xp} / ${c.xpToNext}", style = MaterialTheme.typography.labelLarge, color = col.text)
-                }
-                Spacer(Modifier.height(6.dp))
-                GlowBar(SheetMath.xpProgress(c), col.gold, height = 12.dp)
-                if (canLevel) Text("✦ Pronto para subir de nível!", style = MaterialTheme.typography.labelMedium, color = col.gold, modifier = Modifier.padding(top = 4.dp))
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GhostButton("Experiência", { addXp = true }, Modifier.weight(1f), icon = Icons.Filled.Add, color = col.gold)
-            if (canLevel) ArcaneButton("Subir de nível", { levelUp(c, ctl) }, Modifier.weight(1f), icon = Icons.Filled.KeyboardDoubleArrowUp)
-            else GhostButton("Subir de nível", { levelUp(c, ctl) }, Modifier.weight(1f), icon = Icons.Filled.KeyboardDoubleArrowUp, enabled = c.level < c.rules.maxLevel)
-        }
-        Spacer(Modifier.height(12.dp))
-        AutoGrid(listOf("level", "xp", "next", "prof"), minItemWidth = 130.dp) { key ->
-            when (key) {
-                "level" -> IntField(c.level, { v -> ctl.update { SheetMath.syncDerived(it.copy(level = v)) } }, "Nível", min = 1, max = 999, allowNegative = false)
-                "xp" -> LongField(c.xp, { v -> ctl.update { it.copy(xp = v) } }, "XP atual")
-                "next" -> LongField(c.xpToNext, { v -> ctl.update { it.copy(xpToNext = v, rules = if (it.rules.xpCurve != XpCurve.MANUAL) it.rules.copy(xpCurve = XpCurve.MANUAL) else it.rules) } }, "XP p/ próximo")
-                else -> if (c.rules.proficiencyRule == ProficiencyRule.MANUAL)
-                    IntField(c.proficiencyBonus, { v -> ctl.update { it.copy(proficiencyBonus = v) } }, c.label("proficiency", "Proficiência"))
-                else StatBadge(c.label("proficiency", "Proficiência") + " (auto)", SheetMath.signed(SheetMath.proficiency(c)), Modifier.fillMaxWidth())
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        SectionTitle("Combate")
-        AutoGrid(listOf("ca", "init", "speed"), minItemWidth = 100.dp) { key ->
-            when (key) {
-                "ca" -> IntField(c.armorClass, { v -> ctl.update { it.copy(armorClass = v) } }, c.label("armorClass", "Classe de armadura"))
-                "init" -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    IntField(c.initiative, { v -> ctl.update { it.copy(initiative = v) } }, c.label("initiative", "Iniciativa"), Modifier.weight(1f))
-                    RoundIconButton(Icons.Filled.Casino, "Rolar iniciativa", { ctl.roll("Iniciativa", "1d20${if (c.initiative >= 0) "+" else ""}${c.initiative}") }, tint = col.accent, size = 40.dp)
-                }
-                else -> CodexTextField(c.speed, { v -> ctl.update { it.copy(speed = v) } }, c.label("speed", "Deslocamento"))
-            }
-        }
+    TabColumn {
+        HeroCard(c, ctl, onEditDossier = { editDossier = true })
+        DossierPanel(c, ctl, catalog, onEdit = { editDossier = true }, onAddXp = { addXp = true }, onLevelUp = { levelUp(c, ctl) })
+        ResourcesPanel(c, ctl)
+        AttributeConstellation(c, ctl)
     }
+    if (editDossier) DossierDialog(c, ctl, catalogs) { editDossier = false }
     if (addXp) XpDialog(c, ctl) { addXp = false }
 }
 
@@ -233,8 +138,9 @@ private fun XpDialog(c: Character, ctl: SheetController, onDismiss: () -> Unit) 
 private fun ResourcesPanel(c: Character, ctl: SheetController) {
     var editing by remember { mutableStateOf<Resource?>(null) }
     var creating by remember { mutableStateOf(false) }
-    OrnatePanel(Modifier.fillMaxWidth()) {
-        SectionTitle("Status e recursos") {
+    OrnatePanel(Modifier.fillMaxWidth(), drips = true, seed = c.id.hashCode() + 3) {
+        SealHeader("Status", Icons.Filled.Favorite)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             RoundIconButton(Icons.Filled.Add, "Novo recurso", { creating = true }, tint = Codex.colors.accent, size = 36.dp)
         }
         if (c.resources.isEmpty()) Hint("Nenhum recurso. Adicione Vida, Mana, Sanidade ou o que o seu sistema usar.")
@@ -328,24 +234,3 @@ private fun ResourceDialog(initial: Resource?, c: Character, ctl: SheetControlle
     }
 }
 
-// ---------------- Atributos (resumo) ----------------
-
-@Composable
-private fun AttributeSummary(c: Character, ctl: SheetController) {
-    val col = Codex.colors
-    if (c.attributes.isEmpty()) return
-    OrnatePanel(Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
-        SectionTitle("Atributos")
-        Hint("Toque para testar. Edite na aba Atributos.")
-        Spacer(Modifier.height(8.dp))
-        AutoGrid(c.attributes, minItemWidth = 92.dp) { a ->
-            val mod = SheetMath.modifier(a, c.rules)
-            StatBadge(
-                a.abbr.ifBlank { a.name.take(3) },
-                if (c.rules.rollUnder) "${a.value}" else SheetMath.signed(mod),
-                Modifier.fillMaxWidth(), col.accent,
-                onClick = { ctl.rollCheck(c, a.name, if (c.rules.rollUnder) a.value else mod) },
-            )
-        }
-    }
-}

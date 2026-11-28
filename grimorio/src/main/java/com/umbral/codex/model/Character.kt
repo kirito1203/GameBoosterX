@@ -48,6 +48,8 @@ data class Character(
     val weightUnit: String = "kg",
     val story: Story = Story(),
     val notes: String = "",
+    /** Ideia do personagem: quem é, de onde vem, o que quer (texto curto do topo da ficha). */
+    val concept: String = "",
     val languages: String = "",
     val customFields: List<CustomField> = emptyList(),
     val rollHistory: List<RollRecord> = emptyList(),
@@ -151,6 +153,8 @@ data class Spell(
     val effect: String = "",
     val requirements: String = "",
     val notes: String = "",
+    /** Ideia do personagem: quem é, de onde vem, o que quer (texto curto do topo da ficha). */
+    val concept: String = "",
     val favorite: Boolean = false,
     val available: Boolean = true,
 )
@@ -173,6 +177,8 @@ data class Ability(
     /** Expressão de dados opcional (dano/cura), ex.: "1d10+2". */
     val dice: String = "",
     val notes: String = "",
+    /** Ideia do personagem: quem é, de onde vem, o que quer (texto curto do topo da ficha). */
+    val concept: String = "",
     val favorite: Boolean = false,
 )
 
@@ -201,6 +207,8 @@ data class Trait(
     val requirements: String = "",
     val limitations: String = "",
     val notes: String = "",
+    /** Ideia do personagem: quem é, de onde vem, o que quer (texto curto do topo da ficha). */
+    val concept: String = "",
 )
 
 object TraitTypes {
@@ -241,6 +249,8 @@ data class Item(
     /** Expressão de dados opcional (dano da arma, cura da poção). */
     val dice: String = "",
     val notes: String = "",
+    /** Ideia do personagem: quem é, de onde vem, o que quer (texto curto do topo da ficha). */
+    val concept: String = "",
     val equipped: Boolean = false,
     val equippable: Boolean = true,
 )

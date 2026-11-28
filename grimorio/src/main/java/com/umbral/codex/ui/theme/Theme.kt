@@ -43,7 +43,15 @@ data class CodexPalette(
 )
 
 @Immutable
-data class CodexStyle(val glow: Boolean = true, val ornaments: Boolean = true, val diceAnimation: Boolean = true, val haptics: Boolean = true)
+data class CodexStyle(
+    val glow: Boolean = true,
+    val ornaments: Boolean = true,
+    val diceAnimation: Boolean = true,
+    val haptics: Boolean = true,
+    val panelStyle: com.umbral.codex.model.PanelStyle = com.umbral.codex.model.PanelStyle.BLOOD,
+) {
+    val blood: Boolean get() = panelStyle == com.umbral.codex.model.PanelStyle.BLOOD
+}
 
 val LocalPalette = staticCompositionLocalOf { CodexPalette() }
 val LocalCodexStyle = staticCompositionLocalOf { CodexStyle() }
@@ -115,7 +123,7 @@ fun CodexTheme(settings: AppSettings, content: @Composable () -> Unit) {
     val density = LocalDensity.current
     CompositionLocalProvider(
         LocalPalette provides palette,
-        LocalCodexStyle provides CodexStyle(settings.glowEffects, settings.ornaments, settings.diceAnimation, settings.haptics),
+        LocalCodexStyle provides CodexStyle(settings.glowEffects, settings.ornaments, settings.diceAnimation, settings.haptics, settings.panelStyle),
         LocalDensity provides Density(density.density, density.fontScale * settings.textScale.factor),
     ) {
         MaterialTheme(colorScheme = scheme(palette), typography = typography(palette), content = content)

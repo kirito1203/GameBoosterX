@@ -9,8 +9,10 @@ data class AppSettings(
     val customAccent: Long? = null,
     /** Brilhos mágicos (sombras luminosas) nos painéis e botões. */
     val glowEffects: Boolean = true,
-    /** Ornamentos dourados nas bordas dos painéis. */
+    /** Ornamentos nas bordas dos painéis. */
     val ornaments: Boolean = true,
+    /** Estilo dos painéis: ornamentos dourados ou sangue escorrendo e teias. */
+    val panelStyle: PanelStyle = PanelStyle.BLOOD,
     val textScale: TextScale = TextScale.NORMAL,
     val diceAnimation: Boolean = true,
     val haptics: Boolean = true,
@@ -31,6 +33,8 @@ enum class AccentTheme(val label: String, val primary: Long, val deep: Long) {
     ABYSS("Azul abissal", 0xFF6C8CFF, 0xFF1C2C6B),
     ECLIPSE("Ouro de eclipse", 0xFFD4A853, 0xFF5A4012),
 }
+
+enum class PanelStyle(val label: String) { ARCANE("Arcano dourado"), BLOOD("Sangue e teias") }
 
 enum class TextScale(val label: String, val factor: Float) {
     SMALL("Compacto", 0.92f), NORMAL("Normal", 1f), LARGE("Grande", 1.12f),

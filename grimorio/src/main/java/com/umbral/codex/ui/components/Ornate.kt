@@ -92,19 +92,28 @@ fun OrnatePanel(
     ornaments: Boolean = true,
     padding: PaddingValues = PaddingValues(16.dp),
     onClick: (() -> Unit)? = null,
+    /** No estilo "Sangue e teias": sangue escorrendo no topo e respingos no fundo. */
+    drips: Boolean = false,
+    seed: Int = 0,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = Codex.colors
     val style = Codex.style
     val glowOn = glow && style.glow
+    val blood = style.blood && style.ornaments
+    val dripsOn = drips && blood
     Column(
         modifier
             .then(if (glowOn) Modifier.shadow(14.dp, PanelShape, ambientColor = accent, spotColor = accent) else Modifier)
             .clip(PanelShape)
             .background(Brush.verticalGradient(listOf(c.panelHigh, c.panel)))
+            .bloodSplatter(accent, seed, dripsOn)
+            .bloodDrips(lerpColor(accent, Color(0xFF8A0F1C), 0.35f), seed, dripsOn)
             .border(BorderStroke(1.dp, Brush.verticalGradient(listOf(accent.copy(alpha = 0.45f), c.line))), PanelShape)
-            .ornateCorners(c.gold.copy(alpha = 0.55f), ornaments && style.ornaments)
+            .ornateCorners(c.gold.copy(alpha = 0.55f), ornaments && style.ornaments && !blood)
+            .webCorners(Color(0xFFE8DCD8).copy(alpha = 0.38f), ornaments && blood, bottomOrnament = drips)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (dripsOn) Modifier.padding(top = DripSpace) else Modifier)
             .padding(padding),
         content = content,
     )

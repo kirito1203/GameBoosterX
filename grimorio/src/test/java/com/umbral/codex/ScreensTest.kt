@@ -101,6 +101,9 @@ class ScreensTest {
         tab("Biblioteca"); shot("07_biblioteca")
         click("Aldric Venn")
         shot("10_ficha")
+        rule.onAllNodesWithText("NÍVEL", useUnmergedTree = true).onFirst().performScrollToSafe(); settle(); shot("10b_ficha_dossie")
+        rule.onAllNodesWithText("Toque num atributo para testar", substring = true, useUnmergedTree = true).onFirst().performScrollToSafe(); settle(); shot("10c_ficha_atributos")
+        rule.onAllNodesWithText("Ideia do personagem", useUnmergedTree = true).onFirst().performScrollToSafe(); settle()
         listOf("Atributos", "Perícias", "Magia", "Poderes", "Inventário", "Dados", "História", "Outras informações").forEachIndexed { i, t ->
             tab(t); shot("1${i + 1}_aba_${t.lowercase().replace(' ', '_')}")
         }

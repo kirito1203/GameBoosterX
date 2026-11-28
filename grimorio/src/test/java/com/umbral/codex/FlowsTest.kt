@@ -47,6 +47,8 @@ class FlowsTest {
 
     private fun settle() { rule.mainClock.advanceTimeBy(800); rule.waitForIdle() }
 
+    private fun SemanticsNodeInteraction.performScrollToSafe() = try { performScrollTo() } catch (_: Throwable) { this }
+
     private fun SemanticsNodeInteraction.go(): SemanticsNodeInteraction {
         try { performScrollTo() } catch (_: Throwable) {}
         performClick(); settle(); return this
@@ -84,9 +86,16 @@ class FlowsTest {
         assertEquals(6, created.attributes.size); assertEquals(19, created.skills.size)
 
         // ---- Editar informações básicas
-        type("Raça", "Meio-cinéreo")
-        type("Classe", "Hemomante")
-        type("Idade", "31")
+        text("EDITAR")
+        type("Raça", "Meio-cinéreo", last = true)
+        type("Classe", "Hemomante", last = true)
+        type("Idade", "31", last = true)
+        lastText("Salvar")
+        // Ideia do personagem
+        text("Escrever personagem")
+        type("Ideia do personagem", "Hemomante exilado que caça a própria linhagem.", last = true)
+        lastText("Salvar")
+        assertEquals("Hemomante exilado que caça a própria linhagem.", kael().concept)
         assertEquals("Meio-cinéreo", kael().race); assertEquals("Hemomante", kael().charClass); assertEquals("31", kael().age)
 
         // ---- Status / recursos
@@ -116,6 +125,15 @@ class FlowsTest {
         tab("Perícias")
         text("Acrobacia")
         assertEquals(rollsBefore + 2, kael().rollHistory.size)
+        // Tabela: Treino alterna proficiência, Outros soma bônus, ✕ exclui com confirmação
+        desc("Treino de Acrobacia: Nenhuma")
+        assertEquals(com.umbral.codex.model.Proficiency.PROFICIENT, kael().skills.first { it.name == "Acrobacia" }.proficiency)
+        rule.onAllNodes(hasContentDescription("Outros bônus de Atletismo")).onFirst().apply { performScrollToSafe(); performTextInput("3") }; settle()
+        assertEquals(3, kael().skills.first { it.name == "Atletismo" }.bonus)
+        rule.mainClock.advanceTimeBy(5000); settle() // espera o destaque da rolagem sumir
+        desc("Excluir Sobrevivência")
+        lastText("Excluir")
+        assertTrue(kael().skills.none { it.name == "Sobrevivência" })
 
         // ---- Magia: criar e conjurar
         tab("Magia")
