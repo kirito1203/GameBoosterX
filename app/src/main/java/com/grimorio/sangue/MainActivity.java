@@ -1,4 +1,4 @@
-package com.grimorio.app;
+package com.grimorio.sangue;
 
 import android.app.Activity;
 import android.content.Intent;
