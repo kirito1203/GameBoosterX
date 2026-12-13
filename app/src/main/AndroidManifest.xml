@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- só para carregar as fontes decorativas quando houver rede;
-         o app funciona 100% offline sem elas -->
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- só para a vibração ao rolar; o app não usa internet -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:allowBackup="true"

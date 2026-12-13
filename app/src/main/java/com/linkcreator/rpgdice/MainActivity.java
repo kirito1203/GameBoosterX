@@ -44,13 +44,12 @@ public class MainActivity extends Activity {
                 .build();
 
         web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#040102"));
+        web.setBackgroundColor(Color.parseColor("#0B0B0D"));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);                  // localStorage
-        s.setMediaPlaybackRequiresUserGesture(false);  // Web Audio sem toque prévio
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
@@ -80,6 +79,14 @@ public class MainActivity extends Activity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) immersive();
+    }
+
+    // voltar fecha o histórico (que é uma entrada no histórico do WebView) antes de sair
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (web != null && web.canGoBack()) web.goBack();
+        else super.onBackPressed();
     }
 
     @Override

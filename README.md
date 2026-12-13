@@ -1,7 +1,8 @@
 # RPG Dice — APK
 
-Rolador de dados de RPG em estética dark fantasy, empacotado como app Android.
-O site inteiro vai dentro do APK: **funciona offline**.
+Rolador de dados de RPG minimalista, empacotado como app Android.
+Monte a rolagem com vários dados (ex.: **d20 + d10 + 2**), com vantagem/desvantagem no d20.
+O app inteiro vai dentro do APK: **funciona 100% offline**.
 
 Feito por **Link creator**.
 
@@ -26,17 +27,16 @@ para o navegador ou gerenciador de arquivos que você usou. É normal para APK f
 | Nome do pacote | `com.linkcreator.rpgdice` |
 | Android mínimo | 7.0 (API 24) |
 | Compilado para | API 35 |
-| Tamanho | ~1,5 MB |
-| Permissões | só `INTERNET`, e apenas para baixar as fontes decorativas |
+| Tamanho | < 1 MB |
+| Permissões | só `VIBRATE` (vibração ao rolar) |
 
 **Assinatura.** Não há chave no repositório. O workflow guarda a chave de debug no
 cache do Actions, então toda build sai com a mesma assinatura e a versão nova instala
 **por cima** da antiga sem desinstalar — mesmo esquema do branch `main`.
 
-**Offline.** As fontes Cinzel vêm do Google Fonts quando há rede; sem internet o app
-cai para a serifada do sistema e continua funcionando igual.
+**Offline.** Sem fontes externas nem internet: tudo vem do próprio APK.
 
-**Onde ficam os dados.** Histórico, skin e ajustes ficam no armazenamento local do
+**Onde ficam os dados.** Pool de dados, modificador e histórico ficam no armazenamento local do
 WebView — sobrevivem a fechar o app e a atualizar de versão.
 
 ---
