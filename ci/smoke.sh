@@ -26,4 +26,10 @@ adb logcat -d -b crash > out/crash.txt
   if grep -q "com.ultragaming" out/crash.txt; then echo "FALHA o app travou"; fail=1; else echo "OK    sem travamentos"; fi
   echo "RESULTADO=$fail"
 } | tee out/teste.txt
+# Evidências no próprio registro, para conferir sem baixar arquivos.
+echo "--- TEXTOS DA TELA ---"
+cat out/ui.xml out/ui2.xml | grep -o 'text="[^"]\+"' || true
+for f in tela tela2; do
+  echo "--- INICIO $f"; base64 -w 200 out/$f.png; echo "--- FIM $f"
+done
 grep -q "RESULTADO=0" out/teste.txt

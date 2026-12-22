@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -141,8 +142,9 @@ private fun Card(title: String, accent: Color = Purple, content: @Composable Col
 
 @Composable
 private fun Line(label: String, value: String) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    Text(label, color = Muted, fontSize = 14.sp, modifier = Modifier.weight(1f))
-    Text(value, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    // O rótulo mantém a largura; valores longos (nome da GPU) quebram de linha.
+    Text(label, color = Muted, fontSize = 14.sp)
+    Text(value, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
 }
 
 @Composable
