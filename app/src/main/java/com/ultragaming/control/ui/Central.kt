@@ -82,7 +82,7 @@ fun CentralScreen() {
             "Monitor de RAM" to { run(Command.MEMORY) },
             "Temperatura" to { run(Command.TEMPERATURE) },
             "Bateria" to { run(Command.BATTERY) },
-            "Jogos" to { run(Command.GAMES) },
+            "Biblioteca de jogos" to { run(Command.GAMES) },
             "GameHub" to { run(Command.GAMEHUB) },
             "Winlator" to { run(Command.WINLATOR) },
             "Diagnóstico" to { run(Command.DIAGNOSIS) },

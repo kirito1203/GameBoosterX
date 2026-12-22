@@ -185,7 +185,7 @@ class FeatureTest {
     @Test fun atalhosDaCentralAbremAsTelas() {
         listOf(
             "Monitor de RAM" to "MONITOR DE RAM", "Temperatura" to "TEMPERATURA", "Bateria" to "MONITOR DE BATERIA",
-            "Jogos" to "BIBLIOTECA", "Diagnóstico" to "DIAGNÓSTICO", "Desempenho" to "HISTÓRICO DE DESEMPENHO",
+            "Biblioteca de jogos" to "BIBLIOTECA", "Diagnóstico" to "DIAGNÓSTICO", "Desempenho" to "HISTÓRICO DE DESEMPENHO",
             "Iniciar otimização" to "MODO TURBO", "Aparência" to "PERSONALIZAÇÃO",
         ).forEach { (button, title) ->
             central()
