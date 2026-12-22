@@ -79,7 +79,7 @@ fun Card(title: String, accent: Color = Purple, content: @Composable ColumnScope
     val shape = RoundedCornerShape(18.dp)
     Column(
         Modifier.fillMaxWidth().background(Panel, shape)
-            .border(1.dp, Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.15f))), shape).padding(14.dp),
+            .border(if (Look.effects) 1.dp else 0.dp, Brush.linearGradient(listOf(accent.copy(alpha = if (Look.effects) 1f else 0f), accent.copy(alpha = if (Look.effects) 0.15f else 0f))), shape).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(title.uppercase(), color = Muted, fontSize = 11.sp, letterSpacing = 1.5.sp)
@@ -96,7 +96,7 @@ fun Line(label: String, value: String) = Row(Modifier.fillMaxWidth(), horizontal
 
 @Composable
 fun Gauge(title: String, fraction: Float, value: String, caption: String, color: Color, modifier: Modifier) {
-    val f by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(700), label = "gauge")
+    val f by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(if (Look.calm) 0 else 700), label = "gauge")
     Column(modifier.background(Panel, RoundedCornerShape(18.dp)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(title, color = Muted, fontSize = 11.sp)
         Box(Modifier.size(120.dp), contentAlignment = Alignment.Center) {

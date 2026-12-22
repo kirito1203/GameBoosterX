@@ -8,7 +8,7 @@ adb logcat -c
 adb shell am start -W -n com.ultragaming.control/.MainActivity
 sleep 15
 fail=0
-for t in Painel Turbo Jogos FPS Mais; do
+for t in Central Painel Turbo Jogos FPS Mais; do
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null
   adb pull /sdcard/ui.xml out/ui.xml >/dev/null
   xy=$(python3 -c "
@@ -22,5 +22,5 @@ print((a+c)//2,(b+d)//2)")
 done
 adb logcat -d -b crash > out/crash.txt
 if grep -q "com.ultragaming" out/crash.txt; then echo "FALHA o app travou"; cat out/crash.txt; fail=1; else echo "OK APK final abriu todas as abas sem travar"; fi
-for t in Painel Turbo Jogos FPS Mais; do echo "--- INICIO $t"; base64 -w 200 out/$t.png; echo "--- FIM $t"; done
+for t in Central Painel Turbo Jogos FPS Mais; do echo "--- INICIO $t"; base64 -w 200 out/$t.png; echo "--- FIM $t"; done
 exit $fail

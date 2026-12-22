@@ -57,6 +57,20 @@ object Device {
         return Snapshot(mem.totalMem, mem.availMem, mem.lowMemory, battery(c), fs.totalBytes, fs.availableBytes, thermal)
     }
 
+    /** Frequência média atual e máxima dos núcleos, em MHz. Não é "uso de CPU". */
+    fun cpuFrequency(): Pair<Int, Int>? {
+        fun read(i: Int, f: String) = runCatching {
+            java.io.File("/sys/devices/system/cpu/cpu$i/cpufreq/$f").readText().trim().toInt()
+        }.getOrNull()
+        val pairs = (0 until Runtime.getRuntime().availableProcessors()).mapNotNull { i ->
+            val cur = read(i, "scaling_cur_freq")
+            val max = read(i, "cpuinfo_max_freq")
+            if (cur != null && max != null) cur to max else null
+        }
+        if (pairs.isEmpty()) return null
+        return pairs.map { it.first }.average().toInt() / 1000 to pairs.maxOf { it.second } / 1000
+    }
+
     fun processor(): String {
         val soc = if (Build.VERSION.SDK_INT >= 31) {
             listOf(Build.SOC_MANUFACTURER, Build.SOC_MODEL).filter { it.isNotBlank() && it != Build.UNKNOWN }.joinToString(" ")

@@ -15,6 +15,7 @@ import android.os.Looper
 import android.os.SystemClock
 import com.ultragaming.control.MainActivity
 import com.ultragaming.control.R
+import com.ultragaming.control.core.Health
 import com.ultragaming.control.data.Store
 import com.ultragaming.control.device.Device
 
@@ -27,7 +28,9 @@ class MonitorService : Service() {
 
     private val tick = object : Runnable {
         override fun run() {
-            val temp = Device.snapshot(this@MonitorService).battery.temp
+            val snapshot = Device.snapshot(this@MonitorService)
+            val temp = snapshot.battery.temp
+            store.addRam(Health.usedPercent(snapshot.totalRam, snapshot.freeRam))
             val nm = getSystemService(NotificationManager::class.java)
             val now = SystemClock.elapsedRealtime()
             if (temp != null) {
@@ -91,6 +94,12 @@ class MonitorService : Service() {
             private set
 
         fun start(c: Context) = runCatching { c.startForegroundService(Intent(c, MonitorService::class.java)) }.isSuccess
+        /** Desliga o serviço quando nada mais precisa dele. */
+        fun release(c: Context) {
+            val store = Store(c)
+            if (store.session == null) stop(c)
+        }
+
         fun stop(c: Context) {
             running = false
             c.stopService(Intent(c, MonitorService::class.java))

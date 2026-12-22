@@ -94,7 +94,7 @@ class Store(context: Context) {
         JSONObject().put("t", it.time).put("x", it.text)
     }
 
-    fun clearHistory() = p.edit().remove("log").remove("temps").apply()
+    fun clearHistory() = p.edit().remove("log").remove("temps").remove("ram").apply()
 
     var session: Session?
         get() = if (!p.contains("sGame")) null else Session(
@@ -109,6 +109,53 @@ class Store(context: Context) {
             }
             e.apply()
         }
+
+    var activeProfile: Profile?
+        get() = Profile.entries.firstOrNull { it.name == p.getString("profile", null) }
+        set(v) = p.edit().putString("profile", v?.name).apply()
+
+    fun original(key: String): Int? = if (p.contains("orig_$key")) p.getInt("orig_$key", 0) else null
+    fun setOriginal(key: String, v: Int?) {
+        if (v == null) p.edit().remove("orig_$key").apply() else p.edit().putInt("orig_$key", v).apply()
+    }
+
+    var dndByApp: Boolean
+        get() = p.getBoolean("dndByApp", false)
+        set(v) = p.edit().putBoolean("dndByApp", v).apply()
+
+    var theme: String
+        get() = p.getString("theme", "ROXO")!!
+        set(v) = p.edit().putString("theme", v).apply()
+
+    var effects: Boolean
+        get() = p.getBoolean("effects", true)
+        set(v) = p.edit().putBoolean("effects", v).apply()
+
+    var reduceMotion: Boolean
+        get() = p.getBoolean("calm", false)
+        set(v) = p.edit().putBoolean("calm", v).apply()
+
+    /** Apps que o usuário escolheu para o ULTRA BOOST sugerir fechar. */
+    var selectedApps: Set<String>
+        get() = p.getStringSet("selected", emptySet())!!.toSet()
+        set(v) = p.edit().putStringSet("selected", v).apply()
+
+    var gameHubPackage: String
+        get() = p.getString("pkgHub", "")!!
+        set(v) = p.edit().putString("pkgHub", v).apply()
+
+    var winlatorPackage: String
+        get() = p.getString("pkgWin", "")!!
+        set(v) = p.edit().putString("pkgWin", v).apply()
+
+    fun ramHistory(): List<TempSample> = read("ram") { TempSample(it.getLong("t"), it.getDouble("c").toFloat()) }
+
+    fun addRam(usedPercent: Int) {
+        val now = System.currentTimeMillis()
+        val list = ramHistory()
+        if (list.isNotEmpty() && now - list.last().time < 25_000) return
+        write("ram", (list + TempSample(now, usedPercent.toFloat())).takeLast(720)) { JSONObject().put("t", it.time).put("c", it.celsius.toDouble()) }
+    }
 
     var alertsOn: Boolean
         get() = p.getBoolean("alerts", true)

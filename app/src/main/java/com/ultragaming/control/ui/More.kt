@@ -1,6 +1,7 @@
 package com.ultragaming.control.ui
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
@@ -16,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ultragaming.control.core.Advisor
+import com.ultragaming.control.core.Health
 import com.ultragaming.control.data.Store
 import com.ultragaming.control.device.Apps
 import com.ultragaming.control.device.Bench
@@ -27,22 +29,112 @@ import kotlin.math.roundToInt
 
 @Composable
 fun MoreScreen() {
-    var page by remember { mutableStateOf<String?>(null) }
-    BackHandler(page != null) { page = null }
-    val back = { page = null }
+    val page = Nav.page
+    BackHandler(page != null) { Nav.page = null }
+    val back = { Nav.page = null }
     when (page) {
         "temp" -> Temperature(back)
         "smart" -> Smart(back)
         "bench" -> Performance(back)
         "diag" -> Diagnosis(back)
         "log" -> History(back)
+        "ram" -> RamMonitor(back)
+        "bateria" -> BatteryMonitor(back)
+        "desempenho" -> PerformanceHistory(back)
+        "tema" -> Appearance(back)
         else -> Screen {
             Title("MAIS", "Sem anúncios e sem internet. Link creator")
-            Action("Temperatura e notificações") { page = "temp" }
-            Action("Modo inteligente") { page = "smart" }
-            Action("Teste de desempenho") { page = "bench" }
-            Action("Diagnóstico do aparelho") { page = "diag" }
-            Action("Histórico de otimizações") { page = "log" }
+            Action("Temperatura e notificações") { Nav.page = "temp" }
+            Action("Modo inteligente") { Nav.page = "smart" }
+            Action("Teste de desempenho") { Nav.page = "bench" }
+            Action("Diagnóstico do aparelho") { Nav.page = "diag" }
+            Action("Histórico de otimizações") { Nav.page = "log" }
+            Action("Histórico de desempenho") { Nav.page = "desempenho" }
+            Action("Personalização") { Nav.page = "tema" }
+        }
+    }
+}
+
+@Composable
+private fun RamMonitor(onBack: () -> Unit) {
+    val c = LocalContext.current
+    var s by remember { mutableStateOf(Device.snapshot(c)) }
+    val values = remember { mutableStateListOf<Float>() }
+    LaunchedEffect(Unit) {
+        while (true) {
+            s = Device.snapshot(c)
+            values.add(Health.usedPercent(s.totalRam, s.freeRam).toFloat())
+            if (values.size > 60) values.removeAt(0)
+            delay(2000)
+        }
+    }
+    Screen {
+        Title("MONITOR DE RAM", "Atualiza a cada 2 s enquanto a tela está aberta.")
+        Action("Voltar", false, onBack)
+        Card("Memória") {
+            Line("Utilizada", gb(s.totalRam - s.freeRam))
+            Line("Disponível", gb(s.freeRam))
+            Line("Uso", "${Health.usedPercent(s.totalRam, s.freeRam)}%")
+            Chart(values)
+        }
+    }
+}
+
+@Composable
+private fun BatteryMonitor(onBack: () -> Unit) {
+    val c = LocalContext.current
+    var s by remember { mutableStateOf(Device.snapshot(c)) }
+    LaunchedEffect(Unit) { while (true) { s = Device.snapshot(c); delay(3000) } }
+    Screen {
+        Title("MONITOR DE BATERIA")
+        Action("Voltar", false, onBack)
+        Card("Bateria agora") {
+            Line("Nível", s.battery.percent?.let { "$it%" } ?: "Não informado")
+            Line("Temperatura", temp(s.battery.temp))
+            Line("Carregando", if (s.battery.charging) "Sim" else "Não")
+            Line("Saúde informada", s.battery.health)
+        }
+        Action("Consumo por app (Android)", false) { Apps.open(c, Intent.ACTION_POWER_USAGE_SUMMARY) }
+    }
+}
+
+@Composable
+private fun PerformanceHistory(onBack: () -> Unit) {
+    val c = LocalContext.current
+    val store = remember { Store(c) }
+    val ram = remember { store.ramHistory().takeLast(120).map { it.celsius } }
+    val temps = remember { store.temps().takeLast(120).map { it.celsius } }
+    val games = remember { store.games().associateBy { it.id } }
+    val results = remember { store.results().takeLast(15).reversed() }
+    Screen {
+        Title("HISTÓRICO DE DESEMPENHO", "Gravado enquanto o monitor está ligado e nas sessões.")
+        Action("Voltar", false, onBack)
+        Card("Uso de RAM (%)") {
+            if (ram.isEmpty()) Text("Sem leituras ainda.", color = Ink) else Chart(ram, slots = ram.size.coerceAtLeast(2))
+        }
+        Card("Temperatura da bateria") {
+            if (temps.isEmpty()) Text("Sem leituras ainda.", color = Ink) else Chart(temps, 20f, 50f, temps.size.coerceAtLeast(2))
+        }
+        Card("Testes de jogos") {
+            if (results.isEmpty()) Text("Nenhum teste salvo.", color = Ink)
+            results.forEach { Line("${date(it.time)} ${games[it.gameId]?.name ?: ""}", it.avgFps?.let { f -> "$f FPS" } ?: "sem FPS") }
+        }
+    }
+}
+
+@Composable
+private fun Appearance(onBack: () -> Unit) {
+    val c = LocalContext.current
+    val store = remember { Store(c) }
+    Screen {
+        Title("PERSONALIZAÇÃO")
+        Action("Voltar", false, onBack)
+        Card("Tema") {
+            Palette.entries.forEach { p -> FilterChip(Look.palette == p, { Look.palette = p; store.theme = p.name }, { Text(p.label) }) }
+        }
+        Card("Efeitos") {
+            Toggle("Bordas neon", Look.effects) { Look.effects = it; store.effects = it }
+            Toggle("Reduzir animações", Look.calm) { Look.calm = it; store.reduceMotion = it }
         }
     }
 }

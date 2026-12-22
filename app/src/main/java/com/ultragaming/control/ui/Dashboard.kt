@@ -32,6 +32,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.ultragaming.control.core.Health
 import com.ultragaming.control.core.Level
+import com.ultragaming.control.data.Store
 import com.ultragaming.control.device.Device
 import com.ultragaming.control.device.Snapshot
 import kotlinx.coroutines.Dispatchers
@@ -93,6 +94,8 @@ fun Dashboard() {
 
             Card("Uso da RAM (últimos 2 min)") {
                 Chart(history)
+                Line("RAM utilizada", gb(s.totalRam - s.freeRam))
+                Line("RAM disponível", gb(s.freeRam))
                 Line("Total visível ao Android", gb(s.totalRam))
             }
 
@@ -105,6 +108,7 @@ fun Dashboard() {
 
             Card("Armazenamento") {
                 Line("Disponível", gb(s.freeStorage))
+                Line("Ocupado", gb(s.totalStorage - s.freeStorage))
                 Line("Partição de dados", gb(s.totalStorage))
             }
 
@@ -112,6 +116,11 @@ fun Dashboard() {
                 Line("Processador", Device.processor())
                 Line("Núcleos", Runtime.getRuntime().availableProcessors().toString())
                 Line("GPU", gpu ?: "Não informada")
+                val freq = Device.cpuFrequency()
+                Line("Frequência dos núcleos", freq?.let { "${it.first} de ${it.second} MHz" } ?: "Não liberada")
+                Line("Uso de CPU", "O Android não informa")
+                val last = remember { Store(context).results().lastOrNull { it.avgFps != null } }
+                Line("Último FPS anotado", last?.avgFps?.toString() ?: "Nenhum teste")
             }
 
             Text(

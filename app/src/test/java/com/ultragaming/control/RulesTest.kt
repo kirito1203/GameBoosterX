@@ -24,6 +24,18 @@ class RulesTest {
 
     @Test fun jogoAndroidNaoUsaDxvk() = assertEquals("", Advisor.recommended("Roblox", Platform.ANDROID).dxvk)
 
+    @Test fun comandos() {
+        assertEquals(Command.TURBO_ON, Commands.parse("Iniciar Turbo"))
+        assertEquals(Command.TURBO_OFF, Commands.parse("desligar turbo"))
+        assertEquals(Command.BOOST, Commands.parse("Otimizar celular"))
+        assertEquals(Command.MEMORY, Commands.parse("ver memória"))
+        assertEquals(Command.GAMES, Commands.parse("abrir jogos"))
+        assertEquals(Command.GAMEHUB, Commands.parse("Abrir GameHub"))
+        assertEquals(Command.DIAGNOSIS, Commands.parse("abrir diagnóstico"))
+        assertEquals(Command.TEMPERATURE, Commands.parse("ver temperatura"))
+        assertNull(Commands.parse("bom dia"))
+    }
+
     @Test fun quadros() {
         val r = Stats.frames(List(99) { 10_000_000L } + 50_000_000L, 100f)!!
         assertEquals(96, r.avgFps)

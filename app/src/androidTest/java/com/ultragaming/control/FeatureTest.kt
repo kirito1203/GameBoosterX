@@ -10,6 +10,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.ultragaming.control.data.Store
 import com.ultragaming.control.device.Apps
 import com.ultragaming.control.service.MonitorService
+import com.ultragaming.control.core.Profile
+import com.ultragaming.control.device.Actions
+import com.ultragaming.control.ui.Look
+import com.ultragaming.control.ui.Nav
+import com.ultragaming.control.ui.Palette
+import android.provider.Settings
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -30,6 +36,10 @@ class FeatureTest {
     val clean = object : ExternalResource() {
         override fun before() {
             context.getSharedPreferences("ubu", 0).edit().clear().commit()
+            Nav.reset()
+            Actions.report = null
+            Look.load(Store(context))
+            shell("appops set com.ultragaming.control WRITE_SETTINGS allow")
             shell("pm grant com.ultragaming.control android.permission.POST_NOTIFICATIONS")
             shell("appops set com.ultragaming.control GET_USAGE_STATS allow")
             shell("cmd notification allow_dnd com.ultragaming.control")
@@ -41,13 +51,14 @@ class FeatureTest {
     val ui = createAndroidComposeRule<MainActivity>()
 
     private val store get() = Store(context)
-    private fun tab(i: Int) = ui.onNodeWithTag("tab$i").performClick()
+    private fun tab(i: Int) = ui.onNodeWithTag("tab_" + listOf("painel", "turbo", "jogos", "fps", "mais")[i]).performClick()
     private fun click(text: String) = ui.onNodeWithText(text).performScrollTo().performClick()
     private fun type(field: String, value: String) = ui.onNodeWithTag(field).performScrollTo().performTextReplacement(value)
     private fun waitText(text: String, ms: Long = 30_000) =
         ui.waitUntil(ms) { ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun painelMostraLeituras() {
+        tab(0)
         waitText("ESTADO GERAL")
         ui.onNodeWithText("HARDWARE").performScrollTo().assertIsDisplayed()
     }
@@ -140,5 +151,67 @@ class FeatureTest {
         waitText("Desempenho: CPU")
         click("Limpar histórico")
         waitText("Nada registrado ainda.")
+    }
+
+    private fun setting(key: String) = Settings.System.getInt(context.contentResolver, key)
+    private fun central() = ui.onNodeWithTag("tab_central").performClick()
+
+    @Test fun perfisMudamERestauram() {
+        shell("settings put system screen_off_timeout 120000")
+        shell("settings put system screen_brightness 100")
+        click("ECONOMIA")
+        assertEquals(30_000, setting(Settings.System.SCREEN_OFF_TIMEOUT))
+        assertEquals(76, setting(Settings.System.SCREEN_BRIGHTNESS))
+        click("ULTRA GAMING")
+        assertEquals(1_800_000, setting(Settings.System.SCREEN_OFF_TIMEOUT))
+        assertEquals(Profile.ULTRA, store.activeProfile)
+        ui.waitUntil(10_000) { MonitorService.running }
+        click("RESTAURAR CONFIGURAÇÕES")
+        assertEquals(120_000, setting(Settings.System.SCREEN_OFF_TIMEOUT))
+        assertEquals(100, setting(Settings.System.SCREEN_BRIGHTNESS))
+        assertNull(store.activeProfile)
+        assertFalse(MonitorService.running)
+    }
+
+    @Test fun ultraBoostMostraRelatorio() {
+        click("ULTRA BOOST")
+        waitText("RAM disponível:")
+        waitText("Espaço livre:")
+        waitText("Não Perturbe ligado")
+        click("RESTAURAR CONFIGURAÇÕES")
+        waitText("Não Perturbe desligado")
+    }
+
+    @Test fun atalhosDaCentralAbremAsTelas() {
+        listOf(
+            "Monitor de RAM" to "MONITOR DE RAM", "Temperatura" to "TEMPERATURA", "Bateria" to "MONITOR DE BATERIA",
+            "Jogos" to "BIBLIOTECA", "Diagnóstico" to "DIAGNÓSTICO", "Desempenho" to "HISTÓRICO DE DESEMPENHO",
+            "Iniciar otimização" to "MODO TURBO", "Aparência" to "PERSONALIZAÇÃO",
+        ).forEach { (button, title) ->
+            central()
+            click(button)
+            waitText(title)
+        }
+        central()
+        click("GameHub")
+        waitText("GameHub não encontrado")
+        click("Ativar Turbo")
+        waitText("Turbo ativado")
+        click("Desativar Turbo")
+        waitText("Turbo desativado")
+    }
+
+    @Test fun comandoDigitadoExecuta() {
+        type("Digite um comando", "ver memória")
+        click("Executar comando")
+        waitText("MONITOR DE RAM")
+    }
+
+    @Test fun temaEEfeitosSaoSalvos() {
+        click("Aparência")
+        click("Vermelho gamer")
+        click("Azul futurista")
+        assertEquals("AZUL", store.theme)
+        assertEquals(Palette.AZUL, Look.palette)
     }
 }

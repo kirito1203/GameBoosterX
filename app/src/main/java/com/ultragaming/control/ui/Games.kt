@@ -155,7 +155,7 @@ private fun Editor(game: Game, onSave: (Game) -> Unit, onCancel: () -> Unit) {
 }
 
 @Composable
-private fun Detail(game: Game, store: Store, onEdit: () -> Unit, onDelete: () -> Unit, onBack: () -> Unit) {
+fun Detail(game: Game, store: Store, onEdit: () -> Unit, onDelete: () -> Unit, onBack: () -> Unit) {
     val c = LocalContext.current
     var session by remember { mutableStateOf(store.session) }
     var results by remember { mutableStateOf(store.results().filter { it.gameId == game.id }) }
@@ -196,7 +196,7 @@ private fun Detail(game: Game, store: Store, onEdit: () -> Unit, onDelete: () ->
                     store.saveResults(store.results() + result)
                     store.session = null
                     session = null
-                    MonitorService.stop(c)
+                    MonitorService.release(c)
                     if (store.dndWithSession) Apps.setDnd(c, false)
                     store.addLog("Teste salvo: ${game.name}, FPS médio ${result.avgFps ?: "não informado"}")
                     results = store.results().filter { it.gameId == game.id }

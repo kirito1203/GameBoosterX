@@ -2,6 +2,7 @@ package com.ultragaming.control.ui
 
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -12,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ultragaming.control.core.Health
 import com.ultragaming.control.data.Store
+import com.ultragaming.control.device.AppInfo
 import com.ultragaming.control.device.Apps
 import com.ultragaming.control.device.Device
 import com.ultragaming.control.device.RecentApp
@@ -33,6 +35,11 @@ fun TurboScreen() {
         dnd = Apps.hasDndAccess(c)
         recent = withContext(Dispatchers.IO) { Apps.recent(c) }
     }
+
+    var selected by remember { mutableStateOf(store.selectedApps) }
+    var installed by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
+    var choosing by remember { mutableStateOf(false) }
+    LaunchedEffect(choosing) { if (choosing) installed = withContext(Dispatchers.IO) { Apps.installed(c) } }
 
     Screen {
         Title("MODO TURBO", "Prepara o aparelho com o que o Android permite. Não faz overclock.")
@@ -62,6 +69,21 @@ fun TurboScreen() {
             }
             Action("Tela (brilho e taxa de atualização)", false) { Apps.open(c, Settings.ACTION_DISPLAY_SETTINGS) }
             Action("Economia de bateria", false) { Apps.open(c, Settings.ACTION_BATTERY_SAVER_SETTINGS) }
+        }
+
+        Card("Apps para o ULTRA BOOST lembrar") {
+            Text("${selected.size} escolhido(s). Eles aparecem no relatório quando tiverem sido usados.", color = Muted, fontSize = 13.sp)
+            Action(if (choosing) "Concluir" else "Escolher apps", false) { choosing = !choosing }
+            if (choosing) installed.forEach { app ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(app.packageName in selected, { on ->
+                        selected = if (on) selected + app.packageName else selected - app.packageName
+                        store.selectedApps = selected
+                    })
+                    Text(app.name, color = Ink, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    TextButton({ Apps.details(c, app.packageName) }) { Text("Parar") }
+                }
+            }
         }
 
         Card("Apps usados nas últimas 3 horas") {
