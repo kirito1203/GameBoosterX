@@ -1,0 +1,144 @@
+package com.ultragaming.control
+
+import android.app.NotificationManager
+import android.content.Context
+import android.os.ParcelFileDescriptor
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.ultragaming.control.data.Store
+import com.ultragaming.control.device.Apps
+import com.ultragaming.control.service.MonitorService
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.runner.RunWith
+
+private val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+private fun shell(cmd: String) {
+    val fd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd)
+    ParcelFileDescriptor.AutoCloseInputStream(fd).use { it.readBytes() }
+}
+
+/** Usa cada função pela interface, num Android 16 virtual. */
+@RunWith(AndroidJUnit4::class)
+class FeatureTest {
+    @get:Rule(order = 0)
+    val clean = object : ExternalResource() {
+        override fun before() {
+            context.getSharedPreferences("ubu", 0).edit().clear().commit()
+            shell("pm grant com.ultragaming.control android.permission.POST_NOTIFICATIONS")
+            shell("appops set com.ultragaming.control GET_USAGE_STATS allow")
+            shell("cmd notification allow_dnd com.ultragaming.control")
+        }
+        override fun after() = MonitorService.stop(context)
+    }
+
+    @get:Rule(order = 1)
+    val ui = createAndroidComposeRule<MainActivity>()
+
+    private val store get() = Store(context)
+    private fun tab(i: Int) = ui.onNodeWithTag("tab$i").performClick()
+    private fun click(text: String) = ui.onNodeWithText(text).performScrollTo().performClick()
+    private fun type(field: String, value: String) = ui.onNodeWithTag(field).performScrollTo().performTextReplacement(value)
+    private fun waitText(text: String, ms: Long = 30_000) =
+        ui.waitUntil(ms) { ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test fun painelMostraLeituras() {
+        waitText("ESTADO GERAL")
+        ui.onNodeWithText("HARDWARE").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun turboPreparaELigaNaoPerturbe() {
+        tab(1)
+        click("Analisar e preparar")
+        waitText("RAM livre:")
+        waitText("Não Perturbe ligado")
+        assertTrue(store.log().any { it.text.startsWith("Turbo") })
+        click("Desligar Não Perturbe")
+        val nm = context.getSystemService(NotificationManager::class.java)
+        ui.waitUntil(5000) { nm.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL }
+        assertTrue(Apps.hasUsageAccess(context))
+        ui.onNodeWithText("APPS USADOS NAS ÚLTIMAS 3 HORAS").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun bibliotecaAdicionaEApagaJogo() {
+        tab(2)
+        listOf("Roblox", "Minecraft", "Friday Night Funkin'", "Hollow Knight").forEach {
+            ui.onNodeWithText(it).performScrollTo().assertIsDisplayed()
+        }
+        click("Adicionar jogo manualmente")
+        type("Nome", "Celeste")
+        click("GameHub")
+        click("Salvar perfil")
+        assertEquals(5, store.games().size)
+        click("Celeste")
+        click("Apagar jogo")
+        click("Confirmar: apagar jogo e testes")
+        assertEquals(4, store.games().size)
+    }
+
+    @Test fun sessoesSalvamTestesEComparam() {
+        tab(2)
+        click("Hollow Knight")
+        listOf("30" to "15", "40" to "35").forEach { (avg, min) ->
+            click("Iniciar sessão")
+            type("FPS médio", avg)
+            type("FPS mínimo", min)
+            click("Encerrar e salvar teste")
+        }
+        assertEquals(listOf(30, 40), store.results().map { it.avgFps })
+        assertNull(store.session)
+        waitText("Quedas de fluidez detectadas")
+        val boxes = ui.onAllNodesWithTag("teste")
+        boxes[0].performScrollTo().performClick()
+        boxes[1].performScrollTo().performClick()
+        waitText("(+10)")
+        tab(3)
+        waitText("Testes com quedas")
+    }
+
+    @Test fun medeFluidez() {
+        tab(3)
+        click("Medir fluidez")
+        waitText("Quedas de quadro", 60_000)
+    }
+
+    @Test fun monitoraTemperatura() {
+        tab(4)
+        click("Temperatura e notificações")
+        click("Iniciar monitoramento")
+        ui.waitUntil(20_000) { store.temps().isNotEmpty() }
+        assertTrue(MonitorService.running)
+        click("Parar monitoramento")
+        assertFalse(MonitorService.running)
+        click("60 min")
+        assertEquals(60, store.breakMinutes)
+    }
+
+    @Test fun modoInteligenteAplicaRecomendacao() {
+        tab(4)
+        click("Modo inteligente")
+        click("Aplicar ao perfil")
+        waitText("Recomendação aplicada")
+    }
+
+    @Test fun desempenhoDiagnosticoEHistorico() {
+        tab(4)
+        click("Teste de desempenho")
+        click("Iniciar teste")
+        waitText("Pontos de CPU", 60_000)
+        assertNotNull(store.lastBench)
+        click("Voltar")
+        click("Diagnóstico do aparelho")
+        waitText("OpenGL ES")
+        click("Voltar")
+        click("Histórico de otimizações")
+        waitText("Desempenho: CPU")
+        click("Limpar histórico")
+        waitText("Nada registrado ainda.")
+    }
+}

@@ -62,16 +62,12 @@ fun Dashboard() {
         }
     }
 
-    Scaffold(containerColor = Bg) { pad ->
-        Column(
-            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+    Screen {
             Column {
                 Text("ULTRA GAMING CONTROL", color = Cyan, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                 Text("REALME BOOSTER ULTRA • ${Build.MODEL} • Android ${Build.VERSION.RELEASE}", color = Muted, fontSize = 12.sp)
             }
-            val s = snap ?: return@Column
+            val s = snap ?: return@Screen
             val advice = Health.check(s.freeRam, s.lowMemory, s.battery.temp, s.thermalStatus, s.freeStorage)
             val level = Health.overall(advice)
             val (label, color) = when (level) {
@@ -120,60 +116,8 @@ fun Dashboard() {
             }
 
             Text(
-                "Etapa 1 de 7: painel. A temperatura da CPU não aparece porque o Android não a libera.\nLink creator",
+                "A temperatura da CPU não aparece porque o Android não a libera.\nLink creator",
                 color = Muted, fontSize = 12.sp,
             )
-        }
     }
-}
-
-@Composable
-private fun Card(title: String, accent: Color = Purple, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
-    Column(
-        Modifier.fillMaxWidth().background(Panel, shape)
-            .border(1.dp, Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.15f))), shape).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(title.uppercase(), color = Muted, fontSize = 11.sp, letterSpacing = 1.5.sp)
-        content()
-    }
-}
-
-@Composable
-private fun Line(label: String, value: String) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    // O rótulo mantém a largura; valores longos (nome da GPU) quebram de linha.
-    Text(label, color = Muted, fontSize = 14.sp)
-    Text(value, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-}
-
-@Composable
-private fun Gauge(title: String, fraction: Float, value: String, caption: String, color: Color, modifier: Modifier) {
-    val f by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(700), label = "gauge")
-    Column(modifier.background(Panel, RoundedCornerShape(18.dp)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(title, color = Muted, fontSize = 11.sp)
-        Box(Modifier.size(120.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize().padding(10.dp)) {
-                val stroke = Stroke(10.dp.toPx(), cap = StrokeCap.Round)
-                val arc = Size(size.width, size.height)
-                drawArc(color.copy(alpha = 0.18f), 135f, 270f, false, Offset.Zero, arc, style = stroke)
-                drawArc(color, 135f, 270f * f, false, Offset.Zero, arc, style = stroke)
-            }
-            Text(value, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        }
-        Text(caption, color = Muted, fontSize = 12.sp)
-    }
-}
-
-@Composable
-private fun Chart(values: List<Float>) = Canvas(Modifier.fillMaxWidth().height(80.dp)) {
-    for (i in 0..4) drawLine(Muted.copy(alpha = 0.15f), Offset(0f, size.height * i / 4), Offset(size.width, size.height * i / 4))
-    if (values.size < 2) return@Canvas
-    val path = Path()
-    values.forEachIndexed { i, v ->
-        val x = size.width * i / 59f
-        val y = size.height * (1 - v / 100f)
-        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-    }
-    drawPath(path, Cyan, style = Stroke(2.dp.toPx()))
 }

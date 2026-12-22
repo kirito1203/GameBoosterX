@@ -1,0 +1,43 @@
+package com.ultragaming.control
+
+import com.ultragaming.control.core.*
+import com.ultragaming.control.core.Health.GB
+import org.junit.Assert.*
+import org.junit.Test
+
+class RulesTest {
+    private val pc = Game(1, "Hollow Knight", Platform.WINLATOR, config = Advisor.recommended("Hollow Knight", Platform.WINLATOR))
+    private fun advice(g: Game, gpu: String? = "Mali-G57") = Advisor.forGame(g, gpu, 4 * GB, 30f, 0)
+
+    @Test fun recomendacaoNaoGeraAlerta() = assertTrue(advice(pc).all { it.level == Level.OK })
+
+    @Test fun turnipNaMaliEhCritico() {
+        val g = pc.copy(config = pc.config.copy(driver = "Turnip 25"))
+        assertTrue(advice(g).any { it.level == Level.CRITICO })
+        assertFalse(advice(g, "Adreno 740").any { it.level == Level.CRITICO })
+    }
+
+    @Test fun vkd3dDxvk2EResolucaoAlta() {
+        val g = pc.copy(config = pc.config.copy(vkd3d = "2.13", dxvk = "2.3", resolution = "1920x1080"))
+        assertEquals(3, advice(g).count { it.level == Level.ATENCAO })
+    }
+
+    @Test fun jogoAndroidNaoUsaDxvk() = assertEquals("", Advisor.recommended("Roblox", Platform.ANDROID).dxvk)
+
+    @Test fun quadros() {
+        val r = Stats.frames(List(99) { 10_000_000L } + 50_000_000L, 100f)!!
+        assertEquals(96, r.avgFps)
+        assertEquals(20, r.low1Fps)
+        assertEquals(1, r.drops)
+        assertNull(Stats.frames(listOf(1L), 60f))
+    }
+
+    @Test fun quedasEComparacao() {
+        assertTrue(Stats.hasDrops(60, 30))
+        assertFalse(Stats.hasDrops(60, 50))
+        assertFalse(Stats.hasDrops(null, 10))
+        assertEquals("+5", Stats.delta(30, 35))
+        assertEquals("-5", Stats.delta(35, 30))
+        assertEquals("sem dados", Stats.delta(null, 1))
+    }
+}
