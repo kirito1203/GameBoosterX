@@ -38,7 +38,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private fun gb(bytes: Long) = "%.1f GB".format(bytes.toDouble() / Health.GB)
 
 @Composable
 fun Dashboard() {
