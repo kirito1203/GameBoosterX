@@ -36,6 +36,18 @@ class RulesTest {
         assertNull(Commands.parse("bom dia"))
     }
 
+    @Test fun detectaJogoAbertoEFechado() {
+        val w = GameWatcher(10_000)
+        val games = mapOf("jogo" to 7L)
+        assertEquals(listOf(GameEvent.Opened(7)), w.update("jogo", games, 0))
+        assertTrue(w.update("jogo", games, 3000).isEmpty())
+        assertTrue(w.update("chat", games, 6000).isEmpty())
+        assertTrue(w.update("jogo", games, 9000).isEmpty())
+        assertTrue(w.update("chat", games, 12_000).isEmpty())
+        assertEquals(listOf(GameEvent.Closed(7)), w.update("chat", games, 22_000))
+        assertTrue(w.update(null, games, 30_000).isEmpty())
+    }
+
     @Test fun quadros() {
         val r = Stats.frames(List(99) { 10_000_000L } + 50_000_000L, 100f)!!
         assertEquals(96, r.avgFps)

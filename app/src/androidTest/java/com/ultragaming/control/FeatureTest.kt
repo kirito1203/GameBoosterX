@@ -1,6 +1,13 @@
 package com.ultragaming.control
 
 import android.app.NotificationManager
+import android.content.Intent
+import android.widget.FrameLayout
+import android.widget.TextView
+import com.ultragaming.control.core.Game
+import com.ultragaming.control.core.Platform
+import com.ultragaming.control.overlay.OverlayBar
+import com.ultragaming.control.widget.BoosterWidget
 import android.content.Context
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.*
@@ -40,11 +47,15 @@ class FeatureTest {
             Actions.report = null
             Look.load(Store(context))
             shell("appops set com.ultragaming.control WRITE_SETTINGS allow")
+            shell("appops set com.ultragaming.control SYSTEM_ALERT_WINDOW allow")
             shell("pm grant com.ultragaming.control android.permission.POST_NOTIFICATIONS")
             shell("appops set com.ultragaming.control GET_USAGE_STATS allow")
             shell("cmd notification allow_dnd com.ultragaming.control")
         }
-        override fun after() = MonitorService.stop(context)
+        override fun after() {
+            context.getSharedPreferences("ubu", 0).edit().clear().commit()
+            MonitorService.stop(context)
+        }
     }
 
     @get:Rule(order = 1)
@@ -213,5 +224,49 @@ class FeatureTest {
         click("Azul futurista")
         assertEquals("AZUL", store.theme)
         assertEquals(Palette.AZUL, Look.palette)
+    }
+
+    private fun waitFor(what: String, ms: Long = 40_000, condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + ms
+        while (!condition()) {
+            assertTrue("esperando: $what", System.currentTimeMillis() < end)
+            Thread.sleep(500)
+        }
+    }
+
+    @Test fun barraFlutuanteLigaEDesliga() {
+        click("Barra flutuante")
+        ui.onNodeWithTag("Barra flutuante").performScrollTo().performClick()
+        waitFor("barra aparecer") { OverlayBar.visible }
+        ui.onNodeWithTag("Barra flutuante").performScrollTo().performClick()
+        waitFor("barra sumir") { !OverlayBar.visible }
+        assertFalse(store.overlayOn)
+    }
+
+    @Test fun automacaoAtivaERestauraPerfil() {
+        // As Configurações do Android fazem o papel de um jogo instalado.
+        store.saveGame(Game(99, "Jogo de teste", Platform.ANDROID, "com.android.settings"))
+        shell("settings put system screen_off_timeout 120000")
+        click("Automações")
+        ui.onNodeWithTag("Detectar jogos").performScrollTo().performClick()
+        waitFor("serviço") { MonitorService.running }
+        context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val nm = context.getSystemService(NotificationManager::class.java)
+        fun offer() = nm.activeNotifications.firstOrNull { it.id == 4 }
+        waitFor("aviso de jogo aberto") { offer() != null }
+        offer()!!.notification.actions[0].actionIntent.send()
+        waitFor("perfil aplicado") { store.activeProfile == Profile.ULTRA }
+        assertEquals(1_800_000, setting(Settings.System.SCREEN_OFF_TIMEOUT))
+        shell("input keyevent KEYCODE_HOME")
+        waitFor("perfil restaurado") { store.activeProfile == null }
+        assertEquals(120_000, setting(Settings.System.SCREEN_OFF_TIMEOUT))
+    }
+
+    @Test fun widgetMostraDadosReais() {
+        ui.runOnUiThread {
+            val view = BoosterWidget.views(context).apply(context, FrameLayout(context))
+            assertTrue(view.findViewById<TextView>(R.id.widget_ram).text.startsWith("RAM livre"))
+            assertTrue(view.findViewById<TextView>(R.id.widget_battery).text.startsWith("Bateria "))
+        }
     }
 }

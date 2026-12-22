@@ -42,6 +42,7 @@ fun MoreScreen() {
         "bateria" -> BatteryMonitor(back)
         "desempenho" -> PerformanceHistory(back)
         "tema" -> Appearance(back)
+        "auto" -> AutomationScreen(back)
         else -> Screen {
             Title("MAIS", "Sem anúncios e sem internet. Link creator")
             Action("Temperatura e notificações") { Nav.page = "temp" }
@@ -50,6 +51,7 @@ fun MoreScreen() {
             Action("Diagnóstico do aparelho") { Nav.page = "diag" }
             Action("Histórico de otimizações") { Nav.page = "log" }
             Action("Histórico de desempenho") { Nav.page = "desempenho" }
+            Action("Automações e barra flutuante") { Nav.page = "auto" }
             Action("Personalização") { Nav.page = "tema" }
         }
     }
@@ -164,7 +166,7 @@ private fun Temperature(onBack: () -> Unit) {
                 if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
             Action(if (on) "Parar monitoramento" else "Iniciar monitoramento") {
-                if (on) { MonitorService.stop(c); on = false } else on = MonitorService.start(c)
+                if (on) { store.overlayOn = false; store.autoGame = false; MonitorService.stop(c); on = false } else on = MonitorService.start(c)
             }
             Toggle("Avisos de calor e de pausa", alerts) { alerts = it; store.alertsOn = it }
             Line("Avisar a partir de", "${limit.roundToInt()} °C")

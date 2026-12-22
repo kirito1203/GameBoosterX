@@ -149,6 +149,13 @@ private fun Editor(game: Game, onSave: (Game) -> Unit, onCancel: () -> Unit) {
             Field("Driver de GPU", g.config.driver) { cfg { copy(driver = it) } }
         }
         Field("Anotações", g.notes) { g = g.copy(notes = it) }
+        Card("Perfil ao abrir este jogo") {
+            Profile.entries.forEach { p -> FilterChip(g.profile == p, { g = g.copy(profile = p) }, { Text(p.title) }) }
+        }
+        if (g.packageName.isBlank()) Text(
+            "Para a automação reconhecer o jogo, adicione-o por \"Escolher entre os apps instalados\".",
+            color = Muted, fontSize = 12.sp,
+        )
         Action("Salvar perfil") { if (g.name.isNotBlank()) onSave(g.copy(name = g.name.trim())) }
         Action("Cancelar", false, onCancel)
     }

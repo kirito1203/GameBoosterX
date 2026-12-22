@@ -80,6 +80,7 @@ object Tuner {
             done += "Não Perturbe desligado"
         }
         store.activeProfile = null
+        store.appliedFor = null
         MonitorService.release(c)
         if (done.isEmpty()) done += "Nada para restaurar"
         store.addLog("Restaurar: ${done.joinToString("; ")}")

@@ -89,6 +89,8 @@ fun CentralScreen() {
             "Desempenho" to { run(Command.HISTORY) },
             "Android" to { Apps.open(c, Settings.ACTION_SETTINGS) },
             "Aparência" to { Nav.go("mais", "tema") },
+            "Barra flutuante" to { Nav.go("mais", "auto") },
+            "Automações" to { Nav.go("mais", "auto") },
         )
         shortcuts.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center" android:padding="10dp"
+    android:background="@drawable/widget_bg">
+    <LinearLayout android:id="@+id/widget_info" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <TextView android:id="@+id/widget_battery" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textColor="#F3EEFF" android:textSize="14sp" android:text="Bateria"/>
+        <TextView android:id="@+id/widget_ram" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textColor="#22D3EE" android:textSize="14sp" android:text="RAM"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingTop="6dp">
+        <TextView android:id="@+id/widget_turbo" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:gravity="center" android:textStyle="bold" android:textColor="#07040D" android:background="#A855F7" android:text="TURBO"/>
+        <TextView android:id="@+id/widget_games" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:layout_marginStart="6dp" android:gravity="center" android:textStyle="bold" android:textColor="#07040D" android:background="#22D3EE" android:text="JOGOS"/>
+    </LinearLayout>
+</LinearLayout>

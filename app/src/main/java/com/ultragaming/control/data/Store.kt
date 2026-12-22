@@ -38,13 +38,14 @@ class Store(context: Context) {
             Game(
                 it.getLong("id"), it.getString("name"), Platform.valueOf(it.getString("pf")),
                 it.optString("pkg"), config(it.getJSONObject("cfg")), it.optString("notes"),
+                Profile.entries.firstOrNull { p -> p.name == it.optString("prof") } ?: Profile.ULTRA,
             )
         }
     }
 
     fun saveGames(list: List<Game>) = write("games", list) {
         JSONObject().put("id", it.id).put("name", it.name).put("pf", it.platform.name)
-            .put("pkg", it.packageName).put("cfg", it.config.json()).put("notes", it.notes)
+            .put("pkg", it.packageName).put("cfg", it.config.json()).put("notes", it.notes).put("prof", it.profile.name)
     }
 
     fun saveGame(g: Game) {
@@ -147,6 +148,39 @@ class Store(context: Context) {
     var winlatorPackage: String
         get() = p.getString("pkgWin", "")!!
         set(v) = p.edit().putString("pkgWin", v).apply()
+
+    private fun flag(key: String, default: Boolean = false) = p.getBoolean(key, default)
+
+    var overlayOn: Boolean
+        get() = flag("overlay")
+        set(v) = p.edit().putBoolean("overlay", v).apply()
+
+    var autoGame: Boolean
+        get() = flag("autoGame")
+        set(v) = p.edit().putBoolean("autoGame", v).apply()
+
+    var alertStorage: Boolean
+        get() = flag("alertStorage", true)
+        set(v) = p.edit().putBoolean("alertStorage", v).apply()
+
+    var alertMemory: Boolean
+        get() = flag("alertMemory")
+        set(v) = p.edit().putBoolean("alertMemory", v).apply()
+
+    var lastStorageAlert: Long
+        get() = p.getLong("storageAlertAt", 0)
+        set(v) = p.edit().putLong("storageAlertAt", v).apply()
+
+    /** Jogo para o qual a automação aplicou um perfil, e o perfil que havia antes. */
+    var appliedFor: Long?
+        get() = if (p.contains("appliedFor")) p.getLong("appliedFor", 0) else null
+        set(v) {
+            if (v == null) p.edit().remove("appliedFor").apply() else p.edit().putLong("appliedFor", v).apply()
+        }
+
+    var previousProfile: Profile?
+        get() = Profile.entries.firstOrNull { it.name == p.getString("previous", null) }
+        set(v) = p.edit().putString("previous", v?.name).apply()
 
     fun ramHistory(): List<TempSample> = read("ram") { TempSample(it.getLong("t"), it.getDouble("c").toFloat()) }
 

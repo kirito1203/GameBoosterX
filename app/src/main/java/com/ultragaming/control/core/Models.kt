@@ -18,6 +18,8 @@ data class Game(
     val packageName: String = "",
     val config: Config = Config(),
     val notes: String = "",
+    /** Perfil oferecido quando o jogo é aberto. */
+    val profile: Profile = Profile.ULTRA,
 )
 
 /** O FPS é sempre informado pelo usuário (null = não informado). */
