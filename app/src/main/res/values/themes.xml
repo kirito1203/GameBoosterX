@@ -1,0 +1,6 @@
+<resources>
+    <color name="bg">#07040D</color>
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+    </style>
+</resources>

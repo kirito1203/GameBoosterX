@@ -1,0 +1,58 @@
+name: Booster Ultra APK
+on:
+  push:
+    branches: [ booster-ultra-kotlin ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Reutilizar chave de assinatura (permite atualizar por cima)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: booster-ultra-keystore-v1
+      - name: Testes unitários, lint e APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk out/BoosterUltra.apk
+      - name: Liberar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Testar no Android 16 virtual
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4a
+          script: ./ci/smoke.sh
+      - name: Guardar evidências
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidencias
+          path: |
+            out/
+            app/build/reports/
+      - name: Publicar APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: booster-ultra-v${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: Booster Ultra — etapa 1 (v${{ github.run_number }})
+          make_latest: false
+          files: |
+            out/BoosterUltra.apk
+            out/tela.png
+            out/tela2.png
+            out/teste.txt
