@@ -20,6 +20,8 @@ data class Game(
     val notes: String = "",
     /** Perfil oferecido quando o jogo é aberto. */
     val profile: Profile = Profile.ULTRA,
+    /** Configuração que o usuário guardou como a melhor para este jogo. */
+    val favorite: Config? = null,
 )
 
 /** O FPS é sempre informado pelo usuário (null = não informado). */

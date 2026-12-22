@@ -48,6 +48,19 @@ class RulesTest {
         assertTrue(w.update(null, games, 30_000).isEmpty())
     }
 
+    @Test fun diagnosticoUsaSoDadosReais() {
+        val drop = TestResult(1, 1, 0, pc.config, 40, 10, null, null, 5)
+        val report = Diagnosis.report(
+            DiagnosisInput("Mali-G57", 8, 7 * GB, GB, false, 44f, 0, 5 * GB, false, false, emptyList(), listOf(pc), listOf(drop)),
+        )
+        val all = report.flatMap { it.lines }.joinToString("\n")
+        assertTrue("Pouca RAM" in all)
+        assertTrue("(elevada)" in all)
+        assertTrue("quedas de fluidez" in all)
+        assertTrue("Turnip" in all)
+        assertEquals("Hollow Knight", report.last().title)
+    }
+
     @Test fun quadros() {
         val r = Stats.frames(List(99) { 10_000_000L } + 50_000_000L, 100f)!!
         assertEquals(96, r.avgFps)

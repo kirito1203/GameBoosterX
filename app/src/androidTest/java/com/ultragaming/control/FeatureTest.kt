@@ -269,4 +269,30 @@ class FeatureTest {
             assertTrue(view.findViewById<TextView>(R.id.widget_battery).text.startsWith("Bateria "))
         }
     }
+
+    @Test fun diagnosticoUltraGeraRelatorio() {
+        click("DIAGNÓSTICO ULTRA")
+        waitText("POSSÍVEIS CAUSAS DE TRAVAMENTOS")
+        waitText("LIMITAÇÕES DO HARDWARE")
+        waitText("HOLLOW KNIGHT")
+    }
+
+    @Test fun pcGamingCenterComPerfilERecomendada() {
+        click("PC GAMING CENTER")
+        ui.onNodeWithText("Roblox").assertDoesNotExist()
+        click("Hollow Knight")
+        waitText("ainda não testado no aparelho")
+        click("Iniciar sessão")
+        type("FPS médio", "33")
+        click("Encerrar e salvar teste")
+        click("Guardar como recomendada")
+        waitText("Sua recomendada: 1280x720")
+        assertNotNull(store.games().first { it.name == "Hollow Knight" }.favorite)
+        click("Voltar")
+        click("Adicionar jogo de PC")
+        type("Nome", "Celeste")
+        type("Driver de GPU", "Vortek")
+        click("Salvar perfil")
+        assertEquals("Vortek", store.games().first { it.name == "Celeste" }.config.driver)
+    }
 }

@@ -18,6 +18,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ultragaming.control.core.Advisor
 import com.ultragaming.control.core.Health
+import com.ultragaming.control.core.Diagnosis
+import com.ultragaming.control.core.DiagnosisInput
+import com.ultragaming.control.core.Section
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.ultragaming.control.data.Store
 import com.ultragaming.control.device.Apps
 import com.ultragaming.control.device.Bench
@@ -43,10 +48,14 @@ fun MoreScreen() {
         "desempenho" -> PerformanceHistory(back)
         "tema" -> Appearance(back)
         "auto" -> AutomationScreen(back)
+        "pc" -> GamesScreen(pcOnly = true)
+        "ultra" -> UltraDiagnosis(back)
         else -> Screen {
             Title("MAIS", "Sem anúncios e sem internet. Link creator")
             Action("Temperatura e notificações") { Nav.page = "temp" }
             Action("Modo inteligente") { Nav.page = "smart" }
+            Action("PC Gaming Center") { Nav.page = "pc" }
+            Action("DIAGNÓSTICO ULTRA") { Nav.page = "ultra" }
             Action("Teste de desempenho") { Nav.page = "bench" }
             Action("Diagnóstico do aparelho") { Nav.page = "diag" }
             Action("Histórico de otimizações") { Nav.page = "log" }
@@ -288,6 +297,36 @@ private fun Diagnosis(onBack: () -> Unit) {
             Line("Permissão: acesso ao uso", if (Apps.hasUsageAccess(c)) "Sim" else "Não")
             Line("Permissão: Não Perturbe", if (Apps.hasDndAccess(c)) "Sim" else "Não")
         }
+    }
+}
+
+@Composable
+private fun UltraDiagnosis(onBack: () -> Unit) {
+    val c = LocalContext.current
+    var sections by remember { mutableStateOf<List<Section>?>(null) }
+    var run by remember { mutableIntStateOf(0) }
+    LaunchedEffect(run) {
+        sections = null
+        sections = withContext(Dispatchers.Default) {
+            val s = Device.snapshot(c)
+            val store = Store(c)
+            Diagnosis.report(
+                DiagnosisInput(
+                    Device.gpu?.first, Runtime.getRuntime().availableProcessors(), s.totalRam, s.freeRam, s.lowMemory,
+                    s.battery.temp, s.thermalStatus, s.freeStorage, Apps.hasUsageAccess(c), Apps.hasDndAccess(c),
+                    Apps.recent(c).map { it.app.name }, store.games(), store.results(),
+                ),
+            )
+        }
+        Store(c).addLog("Diagnóstico Ultra executado")
+    }
+    Screen {
+        Title("DIAGNÓSTICO ULTRA", "Feito com as leituras de agora e os seus testes.")
+        Action("Voltar", false, onBack)
+        Action("Analisar de novo", false) { run++ }
+        sections?.forEach { section ->
+            Card(section.title) { section.lines.forEach { Text("• $it", color = Ink, fontSize = 14.sp) } }
+        } ?: Text("Analisando...", color = Muted)
     }
 }
 

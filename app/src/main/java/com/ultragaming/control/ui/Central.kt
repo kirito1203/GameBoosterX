@@ -60,6 +60,8 @@ fun CentralScreen() {
             Actions.report = Tuner.restore(c).joinToString("\n")
             active = null
         }
+        Action("DIAGNÓSTICO ULTRA") { Nav.go("mais", "ultra") }
+        Action("PC GAMING CENTER", false) { Nav.go("mais", "pc") }
         report?.let { Card("Relatório", Cyan) { Text(it, color = Ink, fontSize = 14.sp) } }
 
         Card("Perfis (um toque)") {

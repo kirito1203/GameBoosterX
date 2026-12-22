@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.ultragaming.control.core.*
 import com.ultragaming.control.data.Store
+import com.ultragaming.control.device.Actions
 import com.ultragaming.control.device.AppInfo
 import com.ultragaming.control.device.Apps
 import com.ultragaming.control.device.Device
@@ -52,7 +53,7 @@ fun Field(label: String, value: String, number: Boolean = false, onChange: (Stri
 )
 
 @Composable
-fun GamesScreen() {
+fun GamesScreen(pcOnly: Boolean = false) {
     val c = LocalContext.current
     val store = remember { Store(c) }
     var games by remember { mutableStateOf(store.games()) }
@@ -83,15 +84,26 @@ fun GamesScreen() {
             onEdit = { editing = open },
             onDelete = { store.deleteGame(open.id); openId = null; reload() },
             onBack = { openId = null },
+            onChanged = reload,
         )
         else -> Screen {
+            if (pcOnly) {
+                Title("PC GAMING CENTER", "Jogos de PC no GameHub e no Winlator. O app registra e compara; os ajustes são feitos dentro deles.")
+                Action("Voltar", false) { Nav.page = null }
+                PcApps(store)
+                Action("Adicionar jogo de PC") {
+                    editing = Game(System.currentTimeMillis(), "", Platform.WINLATOR, config = Advisor.recommended("", Platform.WINLATOR))
+                }
+            } else {
             Title("BIBLIOTECA", "Toque em um jogo para ver perfil, sessão e testes.")
             Action("Adicionar jogo manualmente") {
                 editing = Game(System.currentTimeMillis(), "", Platform.ANDROID, config = Advisor.recommended("", Platform.ANDROID))
             }
             Action("Escolher entre os apps instalados", false) { picking = true }
+            Action("PC Gaming Center", false) { Nav.go("mais", "pc") }
+            }
             val session = store.session
-            games.forEach { g ->
+            games.filter { !pcOnly || it.platform != Platform.ANDROID }.forEach { g ->
                 Card(g.platform.label, if (session?.gameId == g.id) Cyan else Purple) {
                     Row(Modifier.fillMaxWidth().clickable { openId = g.id }, verticalAlignment = Alignment.CenterVertically) {
                         GameIcon(g)
@@ -105,6 +117,32 @@ fun GamesScreen() {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Qual app instalado é o GameHub e qual é o Winlator (os nomes variam entre versões). */
+@Composable
+private fun PcApps(store: Store) {
+    val c = LocalContext.current
+    var choosing by remember { mutableStateOf<String?>(null) }
+    var apps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
+    LaunchedEffect(choosing) { if (choosing != null) apps = withContext(Dispatchers.IO) { Apps.installed(c) } }
+    Card("Seus emuladores") {
+        listOf("GameHub", "Winlator").forEach { name ->
+            Action("Abrir $name") { Actions.pcApp(c, name) }
+            Action(if (choosing == name) "Cancelar escolha" else "Escolher o app do $name", false) {
+                choosing = if (choosing == name) null else name
+            }
+            if (choosing == name) apps.forEach { app ->
+                Text(
+                    app.name, color = Ink, fontSize = 15.sp,
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        if (name == "GameHub") store.gameHubPackage = app.packageName else store.winlatorPackage = app.packageName
+                        choosing = null
+                    }.padding(vertical = 10.dp),
+                )
             }
         }
     }
@@ -162,7 +200,7 @@ private fun Editor(game: Game, onSave: (Game) -> Unit, onCancel: () -> Unit) {
 }
 
 @Composable
-fun Detail(game: Game, store: Store, onEdit: () -> Unit, onDelete: () -> Unit, onBack: () -> Unit) {
+fun Detail(game: Game, store: Store, onEdit: () -> Unit, onDelete: () -> Unit, onBack: () -> Unit, onChanged: () -> Unit) {
     val c = LocalContext.current
     var session by remember { mutableStateOf(store.session) }
     var results by remember { mutableStateOf(store.results().filter { it.gameId == game.id }) }
@@ -171,6 +209,7 @@ fun Detail(game: Game, store: Store, onEdit: () -> Unit, onDelete: () -> Unit, o
     var confirmDelete by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(listOf<Long>()) }
     var message by remember { mutableStateOf<String?>(null) }
+    var favorite by remember(game) { mutableStateOf(game.favorite) }
 
     Screen {
         Title(game.name.uppercase(), game.platform.label)
@@ -223,6 +262,10 @@ fun Detail(game: Game, store: Store, onEdit: () -> Unit, onDelete: () -> Unit, o
                 Line("Driver", game.config.driver.ifBlank { "—" })
             }
             if (game.notes.isNotBlank()) Text(game.notes, color = Muted, fontSize = 13.sp)
+            favorite?.let { f ->
+                Text("Sua recomendada: ${f.resolution}, ${f.graphics}" + if (f.dxvk.isNotBlank()) ", DXVK ${f.dxvk}" else "", color = Cyan, fontSize = 13.sp)
+                if (f != game.config) Action("Usar minha recomendada", false) { store.saveGame(game.copy(config = f, favorite = f)); onChanged() }
+            }
             Action("Editar perfil", false, onEdit)
         }
 
@@ -246,6 +289,7 @@ fun Detail(game: Game, store: Store, onEdit: () -> Unit, onDelete: () -> Unit, o
                         Text("${date(r.time)} • médio ${r.avgFps ?: "—"} • mínimo ${r.minFps ?: "—"}", color = Ink, fontSize = 14.sp)
                         Text("${r.config.resolution} • ${r.config.graphics} • ${r.minutes} min • ${temp(r.startTemp)} → ${temp(r.endTemp)}", color = Muted, fontSize = 12.sp)
                         if (Stats.hasDrops(r.avgFps, r.minFps)) Text("Quedas de fluidez detectadas", color = Amber, fontSize = 12.sp)
+                        TextButton({ store.saveGame(game.copy(favorite = r.config)); favorite = r.config }) { Text("Guardar como recomendada") }
                     }
                 }
             }
@@ -260,6 +304,8 @@ fun Detail(game: Game, store: Store, onEdit: () -> Unit, onDelete: () -> Unit, o
             Line("Resolução", "${a.config.resolution} → ${b.config.resolution}")
             Line("Gráficos", "${a.config.graphics} → ${b.config.graphics}")
             Line("DXVK", "${a.config.dxvk.ifBlank { "—" }} → ${b.config.dxvk.ifBlank { "—" }}")
+            Line("VKD3D", "${a.config.vkd3d.ifBlank { "—" }} → ${b.config.vkd3d.ifBlank { "—" }}")
+            Line("Driver", "${a.config.driver.ifBlank { "—" }} → ${b.config.driver.ifBlank { "—" }}")
         }
 
         Action(if (confirmDelete) "Confirmar: apagar jogo e testes" else "Apagar jogo", false) {

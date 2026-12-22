@@ -32,20 +32,33 @@ class Store(context: Context) {
                 Triple("Minecraft", Platform.ANDROID, "com.mojang.minecraftpe"),
                 Triple("Friday Night Funkin'", Platform.ANDROID, ""),
                 Triple("Hollow Knight", Platform.WINLATOR, ""),
-            ).mapIndexed { i, (n, pf, pkg) -> Game(i + 1L, n, pf, pkg, Advisor.recommended(n, pf)) },
+            ).mapIndexed { i, (n, pf, pkg) ->
+                Game(i + 1L, n, pf, pkg, Advisor.recommended(n, pf), if (n == "Hollow Knight") HOLLOW_NOTE else "")
+            },
         )
-        return read("games") {
+        val list = read("games") {
             Game(
                 it.getLong("id"), it.getString("name"), Platform.valueOf(it.getString("pf")),
                 it.optString("pkg"), config(it.getJSONObject("cfg")), it.optString("notes"),
                 Profile.entries.firstOrNull { p -> p.name == it.optString("prof") } ?: Profile.ULTRA,
+                if (it.has("fav")) config(it.getJSONObject("fav")) else null,
             )
         }
+        // Quem veio da versão anterior também recebe a nota do perfil inicial, uma única vez.
+        if (!p.getBoolean("hkNote", false)) {
+            p.edit().putBoolean("hkNote", true).apply()
+            val updated = list.map { if (it.id == 4L && it.name == "Hollow Knight" && it.notes.isBlank()) it.copy(notes = HOLLOW_NOTE) else it }
+            if (updated != list) saveGames(updated)
+            return updated
+        }
+        return list
     }
+
 
     fun saveGames(list: List<Game>) = write("games", list) {
         JSONObject().put("id", it.id).put("name", it.name).put("pf", it.platform.name)
             .put("pkg", it.packageName).put("cfg", it.config.json()).put("notes", it.notes).put("prof", it.profile.name)
+            .apply { it.favorite?.let { f -> put("fav", f.json()) } }
     }
 
     fun saveGame(g: Game) {
@@ -212,4 +225,8 @@ class Store(context: Context) {
         set(v) {
             if (v != null) p.edit().putLong("bCpu", v.first).putLong("bMem", v.second).apply()
         }
+
+    private companion object {
+        const val HOLLOW_NOTE = "Perfil inicial para o realme C71, ainda não testado no aparelho. Comece assim, anote o FPS e compare."
+    }
 }
