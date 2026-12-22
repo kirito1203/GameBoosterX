@@ -16,8 +16,15 @@ jobs:
       - name: Reutilizar chave de assinatura (permite atualizar por cima)
         uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
-          key: booster-ultra-keystore-v1
+          path: ~/ubu-key
+          key: booster-ultra-keystore-v2
+      - name: Criar chave se ainda não existir
+        run: |
+          mkdir -p ~/ubu-key
+          [ -f ~/ubu-key/debug.keystore ] || keytool -genkeypair -keystore ~/ubu-key/debug.keystore -storetype PKCS12 \
+            -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Booster Ultra"
+          echo "UBU_KEYSTORE=$HOME/ubu-key/debug.keystore" >> "$GITHUB_ENV"
+          keytool -list -keystore ~/ubu-key/debug.keystore -storepass android | grep -i sha
       - name: Testes unitários, lint e APK
         run: |
           chmod +x gradlew

@@ -16,6 +16,14 @@ android {
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    // Chave fixa guardada no cache do GitHub Actions (nunca no repositório).
+    val ks = System.getenv("UBU_KEYSTORE")
+    if (ks != null) signingConfigs.getByName("debug") {
+        storeFile = file(ks)
+        storePassword = "android"
+        keyAlias = "androiddebugkey"
+        keyPassword = "android"
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
