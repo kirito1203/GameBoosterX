@@ -25,7 +25,8 @@ fun FpsScreen() {
     var phase by remember { mutableFloatStateOf(0f) }
     var report by remember { mutableStateOf<FrameReport?>(null) }
     val games = remember { store.games() }
-    var selected by remember { mutableStateOf(games.firstOrNull()?.id) }
+    // Abre no jogo testado por último.
+    var selected by remember { mutableStateOf(store.results().lastOrNull()?.gameId ?: games.firstOrNull()?.id) }
     val refresh = view.display?.refreshRate ?: 60f
 
     // Mede os quadros desta própria tela durante 8 segundos, com desenho em movimento.
