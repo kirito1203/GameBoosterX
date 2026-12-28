@@ -26,7 +26,18 @@ def check(ok, what):
     print(("OK    " if ok else "FALHA ") + what, flush=True)
     if not ok:
         print(texts())
+        print(*[l for l in adb("logcat", "-d").decode(errors="replace").splitlines() if "DadosJS" in l][-10:], sep="\n")
+        shot("falha")
         sys.exit(1)
+
+def until(cond, secs=40):
+    """A animação é lenta no emulador: espera o resultado aparecer."""
+    end = time.time() + secs
+    while not cond(texts()):
+        if time.time() > end:
+            return False
+        time.sleep(3)
+    return True
 
 def shot(name):
     png = adb("exec-out", "screencap", "-p")
@@ -48,15 +59,15 @@ for _ in range(10):
     time.sleep(3)
 check("DADOS DE RPG" in seen and "Link creator" in seen, "app abre com título e créditos")
 shot("inicio")
-tap("ROLAR"); time.sleep(5)
-check(re.search(r"1d20: \d+", texts()) is not None, "rola o d20")
-tap("d6"); time.sleep(5)
-check(re.search(r"1d6: [1-6]\b", texts()) is not None, "rola o d6")
-tap("Tirar crítico"); tap("ROLAR"); time.sleep(5)
-check("1d6: 6" in texts() and "CRÍTICO" in texts(), "botão de crítico tira o máximo")
+tap("ROLAR")
+check(until(lambda t: re.search(r"1d20: \d+", t)), "rola o d20")
+tap("d6")
+check(until(lambda t: re.search(r"1d6: [1-6]\b", t)), "rola o d6")
+tap("Tirar crítico"); tap("ROLAR")
+check(until(lambda t: "1d6: 6" in t and "CRÍTICO" in t), "botão de crítico tira o máximo")
 shot("critico")
-tap("Tirar falha"); tap("ROLAR"); time.sleep(5)
-check("1d6: 1" in texts() and "falha" in texts(), "botão de falha tira 1")
+tap("Tirar falha"); tap("ROLAR")
+check(until(lambda t: "1d6: 1" in t and "escolhida" in t), "botão de falha tira 1")
 log = adb("logcat", "-d").decode(errors="replace")
 errors = [l for l in log.splitlines() if "DadosJS" in l and "ERROR" in l]
 check(not errors, "sem erros de JavaScript " + " ".join(errors))
