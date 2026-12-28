@@ -158,7 +158,7 @@ function explodir(cor,n){
 function desenhar(d,l,t,agora){
   const sol=SOL[tipo],f=sol.faces;
   const face=f[d.val-1],base=alvo(face);
-  const k=Math.min(1,t/d.dur),ease=1-Math.pow(1-k,3);
+  const k=Math.max(0,Math.min(1,t/d.dur)),ease=1-Math.pow(1-k,3);
   const rest=rolando&&k<1;
   const salto=rest?Math.abs(Math.sin(k*Math.PI*3))*(1-k)*H*.28:0;
   const x=l.x+(rest?Math.sin(k*Math.PI*2)*(1-k)*d.lado*W*.5:0);
@@ -219,15 +219,15 @@ function desenhar(d,l,t,agora){
   if(!calmo&&qtd<=6){const id=[...quinas][Math.floor(agora/900)%quinas.size],[qx,qy]=pts[id],t2=Math.sin((agora%900)/900*Math.PI)*l.r*.16;
     g.strokeStyle='#fff';g.lineWidth=1.2;g.beginPath();g.moveTo(qx-t2,qy);g.lineTo(qx+t2,qy);g.moveTo(qx,qy-t2);g.lineTo(qx,qy+t2);g.stroke()}
 }
-function quadro(agora){
-  const t=agora-inicio;
+function quadro(){
+  requestAnimationFrame(quadro);
+  const agora=performance.now(),t=Math.max(0,agora-inicio);
   g.clearRect(0,0,W,H);
   lugares().forEach((l,i)=>desenhar(dados[i],l,rolando?t:1e9,agora));
   parts=parts.filter(p=>p.vida>0);
   for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.vida-=.018;g.globalAlpha=Math.max(0,p.vida);g.fillStyle=p.cor;g.beginPath();g.arc(p.x,p.y,p.t,0,7);g.fill()}
   g.globalAlpha=1;
   if(rolando&&t>=Math.max(...dados.map(d=>d.dur)))fim();
-  requestAnimationFrame(quadro);
 }
 function ui(){
   $('#qt').textContent=qtd+(qtd>1?' dados':' dado');$('#md').textContent='Bônus '+(mod>0?'+':'')+mod;
