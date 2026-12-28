@@ -40,7 +40,13 @@ adb("install", "-r", "out/DadosDeRPG.apk")
 adb("logcat", "-c")
 adb("shell", "am", "start", "-W", "-n", "com.linkcreator.dadosderpg/.MainActivity")
 time.sleep(12)
-check("DADOS DE RPG" in texts() and "Link creator" in texts(), "app abre com título e créditos")
+# A primeira leitura de um WebView pode vir incompleta: tenta por até 30 s.
+for _ in range(10):
+    seen = texts()
+    if "DADOS DE RPG" in seen and "Link creator" in seen:
+        break
+    time.sleep(3)
+check("DADOS DE RPG" in seen and "Link creator" in seen, "app abre com título e créditos")
 shot("inicio")
 tap("ROLAR"); time.sleep(5)
 check(re.search(r"1d20: \d+", texts()) is not None, "rola o d20")
