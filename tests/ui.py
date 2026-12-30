@@ -24,6 +24,7 @@ with sync_playwright() as p:
 
     for d in ['d4', 'd6', 'd8', 'd10', 'd12', 'd100']:
         pg.click(f'#dicebar >> text="{d}"')
+    assert pg.inner_text('#count') == '7 dados de 40'   # 6 + o d20 inicial
     pg.click('#modPlus'); pg.click('#roll'); wait(); clean()
     assert pg.inner_text('#total').isdigit()
     pg.screenshot(path=shots / '2-sete-dados.png')

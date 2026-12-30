@@ -18,6 +18,7 @@ main{flex:1;min-height:0}
 .scroll::-webkit-scrollbar{display:none}
 .scroll button{flex:0 0 auto}
 #dicebar button{min-width:46px;font-weight:700;padding:9px 6px}
+#count{font-size:13px;font-weight:700;color:#cfcfd6}
 .chip{font-size:13px;padding:5px 10px;border-radius:20px}
 .row{display:flex;gap:8px;align-items:center;margin-bottom:0}
 .tab:not(#mesa) .row{margin:10px 0}

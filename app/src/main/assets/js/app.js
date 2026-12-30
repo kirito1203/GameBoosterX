@@ -159,6 +159,7 @@
       box.appendChild(b);
     }
     if (!pool.length) box.appendChild(el('span', 'Toque num dado para adicionar', 'muted'));
+    $('#count').textContent = pool.length + (pool.length === 1 ? ' dado' : ' dados') + ' de ' + RULES.MAX_DICE;
     const hasD20 = pool.some(p => p.sides === 20 && !p.faces);
     if (!hasD20) mode = 'normal';
     $$('#mode button').forEach(b => { b.disabled = !hasD20 && b.dataset.mode !== 'normal'; b.classList.toggle('on', b.dataset.mode === mode); });
