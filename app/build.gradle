@@ -1,33 +1,15 @@
 plugins { id 'com.android.application' }
 
-// chave fixa do projeto: toda build sai com a mesma assinatura,
-// então a versão nova instala por cima da antiga sem desinstalar
-def ksFile = file("rpgdice.keystore")
-
 android {
-    namespace 'com.linkcreator.rpgdice'
+    namespace 'com.linkcreator.rpgdice3d'
     compileSdk 35
 
     defaultConfig {
-        applicationId "com.linkcreator.rpgdice"
+        applicationId "com.linkcreator.rpgdice3d"
         minSdk 24
         targetSdk 35
-        versionCode 2
-        versionName "2.0"
-    }
-
-    // sem chave no repositório: o release sai assinado com a chave de debug,
-    // que o workflow mantém em cache — assinatura estável entre builds.
-    // Se um dia houver app/rpgdice.keystore, ela passa a ser usada.
-    signingConfigs {
-        if (ksFile.exists()) {
-            release {
-                storeFile ksFile
-                storePassword System.getenv("RPGDICE_KS_PASS") ?: "rpgdice123"
-                keyAlias "rpgdice"
-                keyPassword System.getenv("RPGDICE_KS_PASS") ?: "rpgdice123"
-            }
-        }
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())
+        versionName "1.0"
     }
 
     buildTypes {
@@ -35,7 +17,8 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
-            signingConfig ksFile.exists() ? signingConfigs.release : signingConfigs.debug
+            // chave de debug, mantida em cache pelo workflow (nenhuma chave no repositório)
+            signingConfig signingConfigs.debug
         }
     }
 

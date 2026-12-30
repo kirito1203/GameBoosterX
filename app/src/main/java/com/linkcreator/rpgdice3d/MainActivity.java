@@ -1,4 +1,4 @@
-package com.linkcreator.rpgdice;
+package com.linkcreator.rpgdice3d;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -18,7 +19,7 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.webkit.WebViewAssetLoader;
 
 /**
- * RPG Dice — o site roda dentro de um WebView, servido a partir de assets/.
+ * RPG Dice 3D — o app roda dentro de um WebView, servido a partir de assets/.
  *
  * O conteúdo é entregue por WebViewAssetLoader num origin https real
  * (appassets.androidplatform.net) em vez de file://, porque em file://
@@ -55,6 +56,10 @@ public class MainActivity extends Activity {
         s.setDisplayZoomControls(false);
         s.setTextZoom(100);                            // ignora fonte gigante do sistema
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setMediaPlaybackRequiresUserGesture(false);
+
+        // sem isto o confirm() do "Apagar histórico" não abre no WebView
+        web.setWebChromeClient(new WebChromeClient());
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -81,7 +86,7 @@ public class MainActivity extends Activity {
         if (hasFocus) immersive();
     }
 
-    // voltar fecha o histórico (que é uma entrada no histórico do WebView) antes de sair
+    // voltar sai da aba aberta antes de sair do app
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {

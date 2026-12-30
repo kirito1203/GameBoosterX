@@ -1,0 +1,47 @@
+name: Build APK — RPG Dice 3D
+
+on:
+  push:
+    branches: [ rpg-dice-3d ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Testes de aleatoriedade, geometria e física
+        run: node --test tests/*.test.js
+      - name: Teste da interface (navegador em tela de celular)
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python tests/ui.py /tmp/telas
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Reutilizar chave de debug
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: rpgdice3d-debug-keystore-v1
+      - name: Compilar APK
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease --stacktrace
+      - name: Preparar arquivo
+        run: mkdir -p out && cp app/build/outputs/apk/release/app-release.apk "out/RPG-Dice-3D-v${{ github.run_number }}.apk"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: rpg-dice-3d-${{ github.run_number }}
+          name: RPG Dice 3D — build ${{ github.run_number }}
+          body: |
+            Dados de RPG em 3D com física, offline. Android 7.0 ou superior.
+            Link creator.
+          files: out/*.apk
