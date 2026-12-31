@@ -14,7 +14,7 @@
     void main(){
       if(kind==1){ float a=1.0-smoothstep(0.25,1.0,length(vt)); gl_FragColor=vec4(0.0,0.0,0.0,a*tint.a); return; }
       if(kind==2){ float v=1.0-0.55*smoothstep(0.0,14.0,length(vw.xz)); gl_FragColor=vec4(tint.rgb*v,1.0); return; }
-      vec3 N=normalize(vn), L=normalize(vec3(0.35,1.0,0.45)), E=normalize(eye-vw);
+      vec3 N=normalize(vn), E=normalize(eye-vw), L=normalize(E*0.7+vec3(0.2,0.8,0.2));
       vec3 base=texture2D(tex,vt).rgb;
       base=mix(base,tint.rgb,tint.a*(1.0-smoothstep(0.55,0.9,base.g)));
       float diff=max(dot(N,L),0.0), spec=pow(max(dot(reflect(-L,N),E),0.0),28.0);
@@ -39,7 +39,7 @@
     let prog, loc, meshes, textures, quad, floor;
     const cam = { yaw: 0, pitch: 1.15, zoom: 1 };
     let theme = 'rubi', scene = [], poses = [], box = { w: 4, d: 5 };
-    let focus = { x: 0, z: 0, w: 4, d: 5 }, tween = 0;
+    let focus = { x: 0, z: 0, w: 4, d: 5 }, tween = 0, home = null;
 
     function buffer(data) {
       const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
@@ -184,27 +184,70 @@
     return {
       cam, draw,
       setTheme(t) { theme = THEMES[t] ? t : 'rubi'; draw(); },
-      setScene(items, b) { scene = items; box = b; tween++; focus = { x: 0, z: 0, w: b.w, d: b.d }; },
-      /* Aproxima a câmera dos dados parados, para os números ficarem legíveis. */
-      frameDice(ms = 450) {
-        if (!poses.length) return;
-        const xs = poses.map(p => p[0]), zs = poses.map(p => p[2]), mid = a => (Math.min(...a) + Math.max(...a)) / 2;
+      setScene(items, b) {
+        scene = items; box = b; tween++; focus = { x: 0, z: 0, w: b.w, d: b.d };
+        if (home) { Object.assign(cam, home); home = null; }   // volta à câmera que a pessoa usava
+      },
+      resetHome() { home = null; },
+      /* Enquadra os dados parados (todos, ou só os de `only`). `look` gira a câmera até o número. */
+      frameDice(ms = 450, only = null, look = null, spin = []) {
+        const list = only ? only.map(i => poses[i]) : poses;
+        if (!list.length) return;
+        const xs = list.map(p => p[0]), zs = list.map(p => p[2]), mid = a => (Math.min(...a) + Math.max(...a)) / 2;
+        const close = !!look, pad = close ? 0.5 : 1.3;
         const to = {
           x: mid(xs), z: mid(zs),
-          w: Math.max(2.4, (Math.max(...xs) - Math.min(...xs)) / 2 + 1.3),
-          d: Math.max(2.6, (Math.max(...zs) - Math.min(...zs)) / 2 + 1.3),
+          w: Math.max(close ? 1.5 : 2.4, (Math.max(...xs) - Math.min(...xs)) / 2 + pad + (close ? 0.6 : 0)),
+          d: Math.max(close ? 1.6 : 2.6, (Math.max(...zs) - Math.min(...zs)) / 2 + pad + (close ? 0.6 : 0)),
         };
-        const from = { ...focus }, id = ++tween;
+        if (look && !home) home = { ...cam };
+        const from = { ...focus }, c0 = { ...cam }, id = ++tween;
+        const spins = spin.map(([i, a]) => [i, Math.atan2(Math.sin(a), Math.cos(a)), [...poses[i]]]);
+        poses = poses.map(p => [...p]);   // não mexe nos quadros gravados da animação
+        const turn = look ? Math.atan2(Math.sin(look.yaw - c0.yaw), Math.cos(look.yaw - c0.yaw)) : 0;   // caminho curto
         let start = null;
         const step = now => {
           if (id !== tween) return;
           if (start === null) start = now;
           const k = ms ? Math.min(1, (now - start) / ms) : 1, e = k * k * (3 - 2 * k);
           for (const key in to) focus[key] = from[key] + (to[key] - from[key]) * e;
+          if (look) { cam.yaw = c0.yaw + turn * e; cam.pitch = c0.pitch + (look.pitch - c0.pitch) * e; cam.zoom = c0.zoom + (1 - c0.zoom) * e; }
+          for (const [i, a, p] of spins) {   // gira o dado parado em pé; a face de cima não muda
+            const q = Q.mul([0, Math.sin(a * e / 2), 0, Math.cos(a * e / 2)], p.slice(3));
+            poses[i].splice(3, 4, ...q);
+          }
           draw();
           if (k < 1) requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
+      },
+      /* De onde olhar para ler o resultado `value` do dado i em pé. */
+      lookAt(i, value) {
+        const d = scene[i], p = poses[i], s = solid(d.sides);
+        const q = Q.mul([p[3], p[4], p[5], p[6]], d.fix);
+        if (d.sides === 4) {   // no d4 o número fica na ponta: olha de frente para um lado
+          const f = s.faces.find(f => f.idx.includes(value - 1) && Q.rot(q, f.normal)[1] > 0);
+          const n = Q.rot(q, f.normal);
+          return { yaw: Math.atan2(n[0], n[2]), pitch: 0.75 };
+        }
+        const f = s.faces[s.value.indexOf(value)];
+        const fr = faceFrame(s, f);
+        let apex = f.idx[0];
+        if (d.sides === 10) apex = f.idx.find(v => Math.abs(s.verts[v][0]) < 1e-6 && Math.abs(s.verts[v][2]) < 1e-6);
+        const up = Q.rot(q, V.norm(V.sub(s.verts[apex], f.center)));
+        return { yaw: Math.atan2(-up[0], -up[2]), pitch: 1.5 };
+      },
+      /* Índice do dado tocado na tela, ou -1. */
+      pick(x, y) {
+        const w = canvas.clientWidth, h = canvas.clientHeight, { m } = viewProj(w / h);
+        let best = -1, dist = 1e9;
+        poses.forEach((p, i) => {
+          const c = [0, 1, 2, 3].map(r => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]);
+          const sx = (c[0] / c[3] + 1) / 2 * w, sy = (1 - c[1] / c[3]) / 2 * h, d = Math.hypot(sx - x, sy - y);
+          const reach = Math.max(24, solid(scene[i].sides).radius * h * 0.75 / c[3]);
+          if (d < reach && d < dist) { dist = d; best = i; }
+        });
+        return best;
       },
       setFrame(f) { poses = f; draw(); },
     };

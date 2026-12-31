@@ -9,7 +9,7 @@
     get(k, d) { try { const v = JSON.parse(localStorage.getItem('rpg3d.' + k)); return v === null ? d : v; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('rpg3d.' + k, JSON.stringify(v)); } catch (e) { toast('Não consegui salvar neste aparelho'); } },
   };
-  const cfg = Object.assign({ theme: 'rubi', anim: true, speed: 1, power: 1, sound: true, volume: 0.5, vibrate: true, crit: 20, fumble: 1, others: false }, store.get('cfg', {}));
+  const cfg = Object.assign({ theme: 'rubi', anim: true, speed: 1.8, power: 1, sound: true, volume: 0.5, vibrate: true, crit: 20, fumble: 1, others: false }, store.get('cfg', {}));
   let pool = store.get('pool', [{ sides: 20 }]), mod = store.get('mod', 0), mode = 'normal';
   let history_ = store.get('hist', []), customs = store.get('custom', []);
 
@@ -33,8 +33,8 @@
   /* Cada dado sorteado vira 0, 1 ou 2 corpos (d100 = dezena + unidade). */
   function bodiesFor(dice) {
     const out = [];
-    dice.forEach(d => {
-      const look = { dim: !d.kept, flag: d.kept ? d.flag : '' };
+    dice.forEach((d, group) => {
+      const look = { group, dim: !d.kept, flag: d.kept ? d.flag : '' };
       if (d.custom) {
         const n = d.faceCount, solid = SOLID_FOR(n);
         if (!solid) return;
@@ -50,9 +50,35 @@
   }
 
   /* ---------- animação ---------- */
-  let playing = null;
+  let playing = null, onTable = [];   // onTable: corpos parados que podem ser tocados
+
+  /* Mostra na mesa os dados escolhidos, antes de rolar. */
+  function preview() {
+    if (!view) return;
+    const dice = pool.map(p => p.faces
+      ? { custom: true, value: 1, faces: p.faces, faceCount: p.faces.length, kept: true }
+      : { sides: p.sides, value: p.sides === 100 ? 100 : p.sides, kept: true });
+    const bodies = bodiesFor(dice);
+    onTable = [];
+    if (!bodies.length) { view.setScene([], PHYS.tray(1)); view.setFrame([]); return; }
+    const sim = PHYS.still(bodies.map(b => b.sides)), placed = PHYS.present(sim, bodies.map(b => b.value));
+    view.setScene(bodies.map((b, i) => ({ sides: b.sides, labels: b.labels, fix: placed[i].fix })), sim.box);
+    view.setFrame(sim.frames[0]);
+    view.frameDice(0);
+  }
+
+  /* Aproxima a câmera do número que caiu (no d100, dos dois dados). */
+  function focusDie(i) {
+    const hit = onTable[i];
+    const group = onTable.map((b, k) => (b.group === hit.group ? k : -1)).filter(k => k >= 0);
+    const look = view.lookAt(group[0], onTable[group[0]].value);
+    // no d100, alinha o dado das unidades com o das dezenas
+    const spin = group.slice(1).map(k => [k, look.yaw - view.lookAt(k, onTable[k].value).yaw]);
+    view.frameDice(300, group, look, spin);
+  }
   function show(result, title) {
     const bodies = view ? bodiesFor(result.dice) : [];
+    onTable = [];
     if (!bodies.length) { if (view) { view.setScene([], PHYS.tray(1)); view.setFrame([]); } return finishRoll(result, title); }
     const list = bodies.map(b => b.sides);
     const sim = cfg.anim ? PHYS.animate(list, RNG.uint32, cfg.power) : PHYS.still(list);
@@ -67,7 +93,10 @@
         if (bodies[i].flag === 'fumble') it.tint = [0.05, 0.05, 0.06, 0.85];
       });
       view.setFrame(sim.frames[sim.frames.length - 1]);
-      view.frameDice(cfg.anim ? 450 : 0);
+      onTable = bodies;
+      const kept = [...new Set(bodies.filter(b => !b.dim).map(b => b.group))];
+      if (kept.length === 1) focusDie(bodies.findIndex(b => b.group === kept[0]));   // um resultado: foca nele
+      else view.frameDice(cfg.anim ? 300 : 0);
       /* conferência: a face de cima precisa ser o resultado sorteado */
       const ok = sim.bodies.every((b, i) => GEO.topOf(GEO.solid(b.sides), GEO.Q.mul(b.q, placed[i].fix)).value === bodies[i].value);
       finishRoll(result, title);
@@ -145,7 +174,7 @@
       const b = el('button', die.name ? die.name : 'd' + die.sides);
       b.onclick = () => {
         if (pool.length >= RULES.MAX_DICE) return toast('Máximo de ' + RULES.MAX_DICE + ' dados');
-        pool.push({ ...die }); renderPool();
+        pool.push({ ...die }); changed();
       };
       bar.appendChild(b);
     });
@@ -155,7 +184,7 @@
     for (const [name, n] of groups) {
       const b = el('button', n + '× ' + name + '  ✕', 'chip');
       b.setAttribute('aria-label', 'remover um ' + name);
-      b.onclick = () => { pool.splice(pool.map(dieName).lastIndexOf(name), 1); renderPool(); };
+      b.onclick = () => { pool.splice(pool.map(dieName).lastIndexOf(name), 1); changed(); };
       box.appendChild(b);
     }
     if (!pool.length) box.appendChild(el('span', 'Toque num dado para adicionar', 'muted'));
@@ -166,8 +195,14 @@
     $('#mod').textContent = signed(mod);
     store.set('pool', pool); store.set('mod', mod);
   }
+  function changed() {
+    if (playing) playing.skip();
+    renderPool();
+    $('#total').textContent = ''; $('#detail').textContent = pool.length ? 'Toque em ROLAR' : 'Escolha os dados';
+    preview();
+  }
   $('#roll').onclick = doRoll;
-  $('#clear').onclick = () => { pool = []; mod = 0; renderPool(); };
+  $('#clear').onclick = () => { pool = []; mod = 0; changed(); };
   $('#modMinus').onclick = () => { mod = Math.max(-999, mod - 1); renderPool(); };
   $('#modPlus').onclick = () => { mod = Math.min(999, mod + 1); renderPool(); };
   $$('#mode button').forEach(b => b.onclick = () => { mode = b.dataset.mode; renderPool(); });
@@ -176,7 +211,8 @@
   const PRESETS = { top: [0, 1.55], table: [0, 1.05], low: [0, 0.55] };
   $$('#views button').forEach(b => b.onclick = () => {
     if (!view) return;
-    [view.cam.yaw, view.cam.pitch] = PRESETS[b.dataset.view]; view.cam.zoom = 1; view.draw();
+    view.resetHome(); [view.cam.yaw, view.cam.pitch] = PRESETS[b.dataset.view]; view.cam.zoom = 1;
+    view.frameDice(250);
   });
   const touches = new Map();
   let moved = 0;
@@ -198,7 +234,16 @@
     touches.set(e.pointerId, now);
     view.draw();
   });
-  const lift = e => { if (e.type === 'pointerup' && touches.has(e.pointerId) && moved < 8 && playing) playing.skip(); touches.delete(e.pointerId); };
+  const lift = e => {
+    if (e.type === 'pointerup' && touches.has(e.pointerId) && moved < 8 && view) {
+      if (playing) playing.skip();
+      else if (onTable.length) {   // tocar num dado foca nele; tocar fora volta a mostrar todos
+        const r = cv.getBoundingClientRect(), i = view.pick(e.clientX - r.left, e.clientY - r.top);
+        if (i >= 0) focusDie(i); else view.frameDice(400);
+      }
+    }
+    touches.delete(e.pointerId);
+  };
   cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
   window.addEventListener('resize', () => view && view.draw());
 
@@ -229,7 +274,11 @@
       : 'Nenhuma rolagem ainda.';
     $('#histClear').disabled = !history_.length;
   }
-  $('#histClear').onclick = () => { if (confirm('Apagar todo o histórico?')) { history_ = []; store.set('hist', history_); renderHistory(); } };
+  let armed = 0;   // confirmação em dois toques (confirm() é bloqueado em alguns navegadores)
+  $('#histClear').onclick = () => {
+    if (Date.now() - armed > 3000) { armed = Date.now(); return toast('Toque de novo para apagar o histórico'); }
+    armed = 0; history_ = []; store.set('hist', history_); renderHistory();
+  };
 
   /* ---------- gráfico ---------- */
   function chart(canvas, values, expected, first, last) {
@@ -370,5 +419,5 @@
 
   bindSettings(); renderPool(); renderHistory(); renderCustoms(); renderTestDice();
   if (!RNG.secure) toast('Este aparelho não tem gerador seguro: não é possível rolar');
-  if (view) { view.setScene([{ sides: 20, labels: range(20, String), fix: [0, 0, 0, 1] }], PHYS.tray(1)); view.setFrame(PHYS.still([20]).frames[0]); view.frameDice(0); }
+  preview();
 })();
