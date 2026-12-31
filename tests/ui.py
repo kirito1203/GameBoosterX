@@ -39,21 +39,22 @@ with sync_playwright() as p:
         pg.click('#clear'); pg.click(f'#dicebar >> text="{d}"'); pg.click('#roll'); wait(); clean()
         pg.screenshot(path=shots / f'foco-{d}.png')
     # tocar num dado, com vários na mesa, aproxima a câmera dele
-    pg.uncheck('#anim') if pg.is_visible('#anim') else None
+    # (sem animação os dados param em posição fixa, então o toque é previsível)
+    pg.click('nav >> text=Ajustes'); pg.uncheck('#anim'); pg.click('nav >> text=Mesa')
     pg.click('#clear'); pg.click('#dicebar >> text="d6"'); pg.click('#dicebar >> text="d6"'); pg.click('#roll'); wait(); clean()
     box = pg.locator('#gl').bounding_box()
     before = pg.locator('#gl').screenshot()
     pg.screenshot(path=shots / 'c-dois.png')
-    for fx in (0.3, 0.7, 0.2, 0.8, 0.5):
-        for fy in (0.4, 0.5, 0.6, 0.7, 0.3):
-            pg.mouse.click(box['x'] + box['width'] * fx, box['y'] + box['height'] * fy); pg.wait_for_timeout(700)
-            if pg.locator('#gl').screenshot() != before:
-                break
-        else:
-            continue
-        break
-    assert pg.locator('#gl').screenshot() != before, 'toque no dado não focou'
+    hit = False
+    for fx in (0.3, 0.25, 0.35, 0.2, 0.4):
+        for fy in (0.55, 0.5, 0.6, 0.45, 0.65):
+            if not hit:
+                pg.mouse.click(box['x'] + box['width'] * fx, box['y'] + box['height'] * fy)
+                pg.wait_for_timeout(600)
+                hit = pg.locator('#gl').screenshot() != before
+    assert hit, 'toque no dado não focou'
     pg.screenshot(path=shots / 'd-tocado.png')
+    pg.click('nav >> text=Ajustes'); pg.check('#anim'); pg.click('nav >> text=Mesa')
     pg.click('#clear'); pg.click('#dicebar >> text="d20"'); pg.click('[data-mode=adv]'); pg.click('#roll'); wait(); clean()
     assert 'descartado' in pg.inner_text('#detail')
     pg.screenshot(path=shots / '4-vantagem.png')
